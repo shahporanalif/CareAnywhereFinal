@@ -33,8 +33,16 @@
     "@vitejs/plugin-react": "^6.3.0",
     "fake-indexeddb": "^6.2.9",
     "oxlint": "^1.94.0",
+    "sharp": "0.35.6",
     "vite-plugin-pwa": "^2.0.0",
     "vite": "^8.4.0"
-  }
+  },
+  "description": "See the [root README](../../README.md) for setup, verification and project scope.",
+  "main": "vite.config.js",
+  "directories": {
+    "test": "test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
 }
-

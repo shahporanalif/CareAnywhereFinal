@@ -1,3 +1,4 @@
+import { assessPixels } from '../vision/quality.js'
 export const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
 const maxBytes = 5 * 1024 * 1024
 const maxPixels = 16_000_000
@@ -55,7 +56,9 @@ export async function prepareAttachment(file) {
     await checkedImage(file)
     let image
     try {
-        image = await createImageBitmap(file)
+        image = await createImageBitmap(file, { imageOrientation: 'from-image' })
+        if (image.width * image.height > maxPixels || Math.min(image.width, image.height) < 96 ||
+            Math.max(image.width, image.height) > 10 * Math.min(image.width, image.height)) throw new Error('skinDimensions')
         const longest = Math.max(image.width, image.height)
         const scale = Math.min(1, Math.max(1600 / longest, 96 / Math.min(image.width, image.height)))
         const canvas = new OffscreenCanvas(Math.round(image.width * scale), Math.round(image.height * scale))
@@ -63,11 +66,16 @@ export async function prepareAttachment(file) {
         context.fillStyle = '#fff'
         context.fillRect(0, 0, canvas.width, canvas.height)
         context.drawImage(image, 0, 0, canvas.width, canvas.height)
+        const sample = new OffscreenCanvas(224, 224)
+        const probe = sample.getContext('2d')
+        probe.drawImage(canvas, 0, 0, 224, 224)
+        assessPixels(probe.getImageData(0, 0, 224, 224).data, 224)
         let bytes = await canvas.convertToBlob({ type: 'image/png' })
         if (bytes.size > maxBytes) bytes = await canvas.convertToBlob({ type: 'image/webp', quality: 0.96 })
         if (bytes.size > maxBytes || !['image/webp', 'image/png'].includes(bytes.type)) throw new Error('skinInvalid')
-        return new File([bytes], file.name.replace(/\.[^.]+$/, '') + (bytes.type === 'image/webp' ? '.webp' : '.png'), { type: bytes.type })
-    } catch {
+        return new File([bytes], 'photo' + (bytes.type === 'image/webp' ? '.webp' : '.png'), { type: bytes.type })
+    } catch (error) {
+        if (['skinDimensions', 'skinBlur', 'skinLighting'].includes(error.message)) throw error
         throw new Error('skinInvalid')
     } finally {
         image?.close()
@@ -76,34 +84,12 @@ export async function prepareAttachment(file) {
 
 export function skinTensor(rgba, size = 224) {
     const count = size * size
-    const grey = new Float32Array(count)
+    assessPixels(rgba, size)
     const tensor = new Float32Array(count * 3)
-    const histogram = new Uint32Array(256)
     for (let i = 0; i < count; i++) {
-        const offset = i * 4
-        const r = rgba[offset], g = rgba[offset + 1], b = rgba[offset + 2]
-        tensor[i] = r / 127.5 - 1
-        tensor[i + count] = g / 127.5 - 1
-        tensor[i + count * 2] = b / 127.5 - 1
-        const value = .299 * r + .587 * g + .114 * b
-        grey[i] = value
-        histogram[Math.round(value)]++
+        for (let channel = 0; channel < 3; channel++)
+            tensor[i + count * channel] = rgba[i * 4 + channel] / 127.5 - 1
     }
-    const percentile = (fraction) => {
-        let read = 0
-        return histogram.findIndex((value) => (read += value) >= count * fraction)
-    }
-    const low = percentile(.02)
-    const high = percentile(.98)
-    if (high < 35 || low > 225 || high - low < 16) throw new Error('skinLighting')
-    let detail = 0
-    for (let y = 1; y < size - 1; y++) {
-        for (let x = 1; x < size - 1; x++) {
-            const i = y * size + x
-            detail += Math.abs(4 * grey[i] - grey[i - 1] - grey[i + 1] - grey[i - size] - grey[i + size])
-        }
-    }
-    if (detail / ((size - 2) ** 2) < .9) throw new Error('skinBlur')
     return tensor
 }
 

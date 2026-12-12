@@ -52,6 +52,7 @@ export function ModelProvider({ children }) {
     const [embeddingBytes, setEmbeddingBytes] = useState(null)
     const [book, setBook] = useState(undefined)
     const [languageNeedsVerification, setLanguageNeedsVerification] = useState(false)
+    const [gpuError, setGpuError] = useState('')
     const [gpuStatus, setGpuStatus] = useState('unchecked')
     const [embeddingStatus, setEmbeddingStatus] = useState('unchecked')
     const action = useRef(null)
@@ -153,6 +154,7 @@ export function ModelProvider({ children }) {
 
     async function verifyModel(id, signal) {
         const setStatus = id === 'language' ? setGpuStatus : setEmbeddingStatus
+        if (id === 'language') setGpuError('')
         setStatus('checking')
         try {
             const metrics = await testOfflineModel(id, signal)
@@ -160,6 +162,7 @@ export function ModelProvider({ children }) {
             setStatus('verified')
             return metrics
         } catch (error) {
+            if (id === 'language') setGpuError(error.name === 'TimeoutError' ? 'languageTimeout' : error.message)
             setStatus(signal?.reason?.name === 'AbortError' ? 'unchecked' : 'failed')
             throw error
         }
@@ -182,16 +185,19 @@ export function ModelProvider({ children }) {
         const controller = new AbortController()
         queueMicrotask(() => {
             if (!controller.signal.aborted) {
-                void verifyModel('language', AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])).catch(() => {})
+                void verifyModel('language', AbortSignal.any([controller.signal, AbortSignal.timeout(90000)])).catch(() => {})
             }
         })
         return () => controller.abort()
     }, [cached.language, device.language, languageNeedsVerification])
 
     return <ModelContext.Provider value={{
-        resources, cached, device, storage, jobs, refresh, book, languageNeedsVerification, gpuReady, gpuStatus,
+        resources, cached, device, storage, jobs, refresh, book, languageNeedsVerification, gpuReady, gpuStatus, gpuError,
         embeddingReady, embeddingStatus, verifyModel, embeddingBytes,
-        reportGpuFailure: () => setGpuStatus('failed'),
+        reportGpuFailure: reason => {
+            setGpuError(reason)
+            setGpuStatus('failed')
+        },
         knowledge: book === undefined ? undefined : activeBook(book, import.meta.env.VITE_CAREANYWHERE_QA === 'true', embeddingRevision),
         verifyLanguage: () => perform('language', false, undefined, true),
         busy: Object.values(jobs).some((job) => job && job.status !== 'failed'),

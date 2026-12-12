@@ -1,0 +1,26 @@
+export const copy = {
+    en: {
+        removed: 'Photo not retained. Reattach to retry.',
+        title: 'Experimental symptom check', duration: 'Duration', history: 'Relevant history', pain: 'Pain or discomfort',
+        general: 'General information only, no symptoms', note: 'Limited warning signs only. Other serious symptoms may be missed.',
+        camera: 'Camera', type: 'Select photo type', skin: 'Skin', external: 'External eye', fundus: 'Retinal fundus (special camera)',
+        eye: 'Eye model unavailable. No eye analysis. Remove the photo to ask a text question.',
+        quality: 'Basic photo checks passed. Confirm the correct region is visible and upright.',
+        save: 'Save this photo in local chat history (unencrypted)', memory: 'Insufficient device memory for image analysis.',
+        score: 'Uncalibrated model score, not disease probability', entropy: 'Uncertainty (normalized entropy)',
+        map: 'Model attention only. This does not establish disease.', mask: 'Research region estimate',
+        invalid: 'Use a clear, upright JPEG, PNG or WebP with even lighting. Retake or choose another photo.',
+    },
+    bn: {
+        removed: 'ছবি রাখা হয়নি। আবার চেষ্টা করতে ছবি যোগ করুন।',
+        title: 'পরীক্ষামূলক উপসর্গ যাচাই', duration: 'কতদিন ধরে', history: 'প্রাসঙ্গিক রোগের ইতিহাস', pain: 'ব্যথা বা অস্বস্তি',
+        general: 'শুধু সাধারণ তথ্য চাই, উপসর্গ নেই', note: 'সীমিত কিছু লক্ষণ দেখা হয়। অন্য গুরুতর সমস্যা বাদ পড়তে পারে।',
+        camera: 'ক্যামেরা', type: 'ছবির ধরন বাছুন', skin: 'ত্বক', external: 'চোখের বাইরের ছবি', fundus: 'রেটিনার ছবি (বিশেষ ক্যামেরা)',
+        eye: 'চোখের মডেল নেই। ছবিটি বিশ্লেষণ করা হয়নি। ছবি সরিয়ে লিখিত প্রশ্ন করুন।',
+        quality: 'প্রাথমিক যাচাই পাস। সঠিক অংশটি স্পষ্ট ও সোজা আছে কি না দেখুন।',
+        save: 'স্থানীয় চ্যাটে ছবি রাখুন (এনক্রিপশন নেই)', memory: 'ছবি বিশ্লেষণের জন্য পর্যাপ্ত মেমরি নেই।',
+        score: 'মডেলের অপরিশোধিত স্কোর, রোগের সম্ভাবনা নয়', entropy: 'অনিশ্চয়তা (স্বাভাবিকীকৃত এনট্রপি)',
+        map: 'মডেলের মনোযোগের অংশ। এটি রোগের প্রমাণ নয়।', mask: 'গবেষণামূলক অঞ্চল অনুমান',
+        invalid: 'সমান আলোতে স্পষ্ট, সোজা JPEG, PNG বা WebP ছবি আবার তুলুন বা অন্য ছবি বাছুন।',
+    },
+}

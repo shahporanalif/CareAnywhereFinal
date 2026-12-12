@@ -1,3 +1,4 @@
+import { isWindows } from '../../../scripts/webgpu-windows.js'
 import { env, pipeline } from '@huggingface/transformers'
 import wasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url'
 import factory from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url'
@@ -21,6 +22,7 @@ env.customCache = {
     put() { throw new Error('Unexpected runtime cache write') },
 }
 env.fetch = () => Promise.resolve(new Response(null, { status: 404 }))
+if (isWindows(navigator) && env.backends.onnx.webgpu) env.backends.onnx.webgpu.powerPreference = undefined
 env.backends.onnx.wasm.numThreads = 1
 env.backends.onnx.wasm.proxy = false
 const runtimeAssets = {

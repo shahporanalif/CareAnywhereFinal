@@ -145,6 +145,15 @@ h1 { font-size: clamp(2rem, 4.8vw, 3.35rem); font-weight: 720; letter-spacing: -
 .empty-card, .settings-card, .auth fieldset { margin-top: 24px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
 .empty-card { display: flex; gap: 10px; align-items: center; }
 .settings-card { display: grid; gap: 12px; }
+.skin-switch { padding: 14px; border: 1px solid var(--main); border-radius: 12px; margin-block: 8px; }
+.skin-switch label { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.skin-switch p { margin-top: 8px; }
+.skin-switch input { appearance: none; flex: none; width: 46px; height: 26px; border-radius: 18px; padding: 3px; background: #66767a; cursor: pointer; }
+.skin-switch input::before { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: white; }
+.skin-switch input:checked { background: #08745c; }
+.skin-switch input:checked::before { transform: translateX(20px); }
+.skin-switch input:disabled { opacity: .5; cursor: not-allowed; }
+.skin-switch input:focus-visible { outline: 2px solid var(--main); outline-offset: 3px; }
 .settings-card label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .auth { max-width: 540px; }
 .auth fieldset { display: grid; gap: 14px; }
@@ -198,3 +207,11 @@ h1 { font-size: clamp(2rem, 4.8vw, 3.35rem); font-weight: 720; letter-spacing: -
     .resource-grid { grid-template-columns: 1fr; }
     .conversation-controls { padding-inline: 15px; }
 }
+
+.vision-options, .vision-feedback { font-size: .82rem; padding: 6px; overflow-wrap: anywhere; }
+.vision-options { max-height: 22dvh; overflow: auto; }
+.vision-options summary { cursor: pointer; font-weight: 600; }
+.vision-options label, .vision-feedback label { display: flex; align-items: center; gap: 8px; margin-block: 8px; }
+.vision-options input[type=text], .vision-feedback select { color: inherit; background: var(--card); border: 1px solid var(--border); padding: 6px; min-width: 0; max-width: 100%; }
+.vision-feedback[role=alert] { border-inline-start: 4px solid #da5322; font-weight: 700; }
+.composer-area { max-height: 70dvh; overflow-y: auto; }

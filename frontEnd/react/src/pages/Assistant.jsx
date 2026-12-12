@@ -1,4 +1,6 @@
 import { canSubmitOffline, fixtureBook } from '../utils/offline/readiness.js'
+import { languageIssue } from '../utils/ai/brief.js'
+import { copy } from '../utils/vision/copy.js'
 import { urgentQuestion } from '../utils/ai/retrieval.js'
 import { runLocalInference } from '../utils/ai/localLifecycle.js'
 import { useEffect, useRef, useState } from 'react'
@@ -20,7 +22,11 @@ const promptIcons = [FiEye, FiDroplet, FiClipboard, FiBookOpen]
 export default function Assistant({ chatId, workspaceKey }) {
     const { chats, historyReady, databaseReady, refreshHistory, language, experimentalSkin, t } = useWorkspace()
     const navigate = useNavigate()
-    const { cached, device, knowledge, busy, gpuReady, reportGpuFailure, embeddingReady, embeddingStatus } = useModels()
+    const models = useModels()
+    const { cached, device, knowledge, busy, gpuReady, reportGpuFailure, embeddingReady, embeddingStatus } = models
+    const issue = languageIssue(models)
+    const latest = useRef(models)
+    useEffect(() => { latest.current = models }, [models])
     const checking = !historyReady || cached.embedding === undefined || knowledge === undefined
     const ready = !checking && databaseReady && embeddingReady && knowledge
     const initialChat = chats.find(({ id }) => id === chatId)
@@ -77,19 +83,19 @@ export default function Assistant({ chatId, workspaceKey }) {
         setImage(next)
     }
 
-    async function respond(id, message, previous = []) {
-        if (operation.current || !canSubmit(message.text, message.imageName, message.skinConfirmed)) return
+    async function respond(id, message, previous = [], transient) {
+        if (operation.current || !canSubmit(message.text, message.imageName || transient, message.skinConfirmed)) return
         const controller = new AbortController()
         operation.current = controller
         setOutcome(null)
         setStream(null)
         setProcessing('ragSearching')
         try {
-            const photo = message.imageName ? await loadAttachment(message.id) : null
+            const photo = transient ?? (message.imageName ? await loadAttachment(message.id) : null)
             controller.signal.throwIfAborted()
             const response = await runLocalInference(controller.signal, () => answerWithImage({
-                question: message.text, history: previous, locale: language, signal: controller.signal,
-                languageReady: gpuReady, embeddingReady, reportGpuFailure,
+                expectsPhoto: Boolean(message.imageName || message.photoKind), photoKind: message.photoKind ?? 'skin', question: message.text, history: previous, locale: language, signal: controller.signal,
+                getLanguage: () => ({ ready: latest.current.gpuReady, reason: languageIssue(latest.current) }), embeddingReady, reportGpuFailure,
                 publish: setStream, status: setProcessing,
             }, photo, message.skinConfirmed, experimentalSkin))
             controller.signal.throwIfAborted()
@@ -117,23 +123,25 @@ export default function Assistant({ chatId, workspaceKey }) {
         setStream(null)
     }
 
-    async function send() {
-        const text = draft.trim()
+    async function send(context = '') {
+        const text = [draft.trim(), context].filter(Boolean).join('\n')
         if (text.length > 1200) { toast.error(t.ragTooLong); return }
         if (!canSubmit(text, image, image?.confirmed) || operation.current || savePending.current) return
         savePending.current = true
         setSaving(true)
         const id = activeId ?? crypto.randomUUID()
-        const message = { id: crypto.randomUUID(), role: 'user', text, imageName: image?.name, skinConfirmed: image?.confirmed }
+        const message = { id: crypto.randomUUID(), role: 'user', text, photoKind: image?.kind, transientPhoto: Boolean(image && !image.save),
+            imageName: image?.save ? image.name : undefined, skinConfirmed: image?.confirmed }
         try {
-            await saveMessage(id, message, { newTitle: activeId ? undefined : (text || image.name).slice(0, 160), attachment: image?.file })
+            await saveMessage(id, message, { newTitle: activeId ? undefined : (text || image.name).slice(0, 160), attachment: image?.save ? image.file : undefined })
             await refreshHistory()
             setActiveId(id)
             if (!activeId) navigate('/chat/' + id, { replace: true, state: { workspaceKey } })
             setDraft('')
             updateImage(null)
             const previous = chat?.messages.filter(({ role, text: value }) => role === 'user' && value).map(({ text: value }) => value)
-            void respond(id, message, previous)
+            void respond(id, message, previous, image?.file)
+            return true
         } catch {
             toast.error(t.storageError)
         } finally {
@@ -154,6 +162,7 @@ export default function Assistant({ chatId, workspaceKey }) {
                             {import.meta.env.VITE_CAREANYWHERE_QA === 'true' && message.timing &&
                                 <pre aria-label="QA timing">{JSON.stringify(message.timing)}</pre>}
                             {message.text && <Response block={{ type: 'text', text: message.text }} />}
+                            {message.transientPhoto && <small>{copy[language].removed}</small>}
                             {message.imageName && <SavedAttachment id={message.id} name={message.imageName} label={t.attachment} />}
                             {import.meta.env.VITE_CAREANYWHERE_QA !== 'true' &&
                                 message.blocks?.some((block) => fixtureBook({ title: block.source?.title })) &&
@@ -169,7 +178,7 @@ export default function Assistant({ chatId, workspaceKey }) {
                             <Response block={{ type: 'warning', text: t[outcome.reason] }} />
                             {setupActions(outcome.reason)}
                             {outcome.message && <button className="secondary"
-                                disabled={!canSubmit(outcome.message.text, outcome.message.imageName, outcome.message.skinConfirmed)}
+                                disabled={outcome.message.transientPhoto || !canSubmit(outcome.message.text, outcome.message.imageName, outcome.message.skinConfirmed)}
                                 onClick={() => respond(activeId, outcome.message)}>{t.retry}</button>}
                         </div>}
                         <div ref={bottom} />
@@ -225,9 +234,12 @@ export default function Assistant({ chatId, workspaceKey }) {
                 </div>}
                 {ready && image && !draft.trim() && !canSubmit('', image, image.confirmed) && !busy &&
                     <p className="warning setup-help">{t.setupImageNeedsText}</p>}
+                {ready && !gpuReady && <p className="vision-feedback" role="status">
+                    {t[issue] ?? t.languageUnavailable} <Link to="/resources#language-model">{t.languageSetup}</Link>
+                </p>}
                 <Composer draft={draft} setDraft={setDraft} image={image} setImage={updateImage} onSend={send} onStop={stop}
                     pending={Boolean(processing)} saving={saving || !historyReady}
-                    canSend={canSubmit(draft.trim(), image, image?.confirmed)} input={textarea} />
+                    canSend={context => canSubmit(draft.trim() || context, image, image?.confirmed)} input={textarea} />
                 <Response block={{ type: 'warning', text: t.disclaimer }} />
             </div>
         </div>

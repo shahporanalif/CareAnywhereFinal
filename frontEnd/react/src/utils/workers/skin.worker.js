@@ -1,4 +1,6 @@
 import * as ort from 'onnxruntime-web/webgpu'
+import { runProvider } from '../vision/runtime.js'
+import { scores } from '../vision/scores.js'
 import wasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url'
 import factory from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url'
 import { cachedSkinModel } from '../ai/skinCache.js'
@@ -51,8 +53,10 @@ async function inference(bytes, pixels, provider) {
         const began = performance.now()
         const outputs = await session.run({ pixel_values: tensor })
         logits = outputs.logits
-        const result = rankSkin(logits.data)
-        return { ...result, inferenceMs: performance.now() - began, initMs, provider }
+        const summary = scores(logits.data)
+        const result = rankSkin(logits.data, undefined, summary)
+        const { score, entropy } = summary
+        return { ...result, score, entropy, inferenceMs: performance.now() - began, initMs, provider }
     } finally {
         logits?.dispose()
         tensor.dispose()
@@ -66,21 +70,11 @@ self.onmessage = async ({ data: { file, preferWasm } }) => {
         const artifact = await cachedSkinModel()
         if (!artifact?.ok) throw new Error('skinMissing')
         const model = new Uint8Array(await artifact.arrayBuffer())
-        const gpu = preferWasm ? null : await navigator.gpu?.requestAdapter().catch(() => null)
-        let result
-        if (gpu) {
-            try {
-                result = await inference(model, pixels, 'webgpu')
-            } catch (error) {
-                result = await inference(model, pixels, 'wasm')
-                result.gpuFallback = String(error.message ?? error).slice(0, 250)
-            }
-        } else {
-            result = await inference(model, pixels, 'wasm')
-        }
+        const result = await runProvider(provider => inference(model, pixels, provider),
+            navigator.gpu, preferWasm, navigator.deviceMemory)
         self.postMessage({ result })
     } catch (error) {
-        const categories = ['skinInvalid', 'skinDimensions', 'skinLighting', 'skinBlur', 'skinMissing']
+        const categories = ['skinInvalid', 'skinDimensions', 'skinLighting', 'skinBlur', 'skinMissing', 'visionMemory']
         self.postMessage({ error: categories.includes(error.message) ? error.message : 'skinInference' })
     }
 }

@@ -1,0 +1,5 @@
+# Photo suitability
+
+checkedImage validates declared MIME, signatures, dimensions and 5 MiB size. Decode applies orientation metadata. Reject short sides below 96 px, over 16 MP and extreme decoded aspect ratios above 10:1. Flatten alpha on white, constrain the long side near 1600 and re-encode with a generic filename. No original file is modified. The 224 square preview and the separate worker input both run assessPixels.
+
+Existing empirical bounds reject a 98th percentile below 35, a 2nd percentile above 225, a spread below 16 or mean absolute Laplacian below 0.9. These proxies detect severe exposure, contrast and detail problems. They cannot verify anatomy, camera focus or upright content. Browser resampling and worker resize differ and may disagree near thresholds. Feedback invites a new upload. Verify suitability and false rejection by lighting, camera and skin tone before any field use. Region visibility still needs human confirmation. No automatic lesion assumption or anatomical detector.

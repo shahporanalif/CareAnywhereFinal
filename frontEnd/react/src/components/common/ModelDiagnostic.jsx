@@ -16,7 +16,7 @@ export default function ModelDiagnostic({ id, disabled }) {
         setRunning(true)
         setResult(t.ragTesting)
         try {
-            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(60000)])
+            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(90000)])
             const metrics = await verifyModel(id, signal)
             setResult(id === 'embedding'
                 ? t.ragE5Passed.replace('{ms}', Math.round(metrics.ms)).replace('{size}', metrics.dimensions)

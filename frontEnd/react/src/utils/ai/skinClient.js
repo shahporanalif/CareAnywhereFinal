@@ -1,4 +1,5 @@
 export function classifySkin(file, signal, preferWasm = false) {
+    if (navigator.deviceMemory <= 2) return Promise.reject(new Error('visionMemory'))
     return new Promise((resolve, reject) => {
         const worker = new Worker(new URL('../workers/skin.worker.js', import.meta.url), { type: 'module' })
         let finished = false

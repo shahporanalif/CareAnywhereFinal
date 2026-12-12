@@ -1,3 +1,4 @@
+import SkinSwitch from '../components/common/SkinSwitch'
 import OfflineReadiness from '../components/common/OfflineReadiness'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
@@ -54,7 +55,7 @@ export default function Resources() {
     }
 
     useEffect(() => {
-        if (!['#models', '#medical-book', '#language-model'].includes(hash)) return
+        if (!['#models', '#medical-book', '#language-model', '#skin-model'].includes(hash)) return
         const target = document.getElementById(hash.slice(1))
         target?.scrollIntoView({ block: 'start' })
         target?.focus({ preventScroll: true })
@@ -112,7 +113,7 @@ export default function Resources() {
                 if (id === 'knowledge') return null
                 const job = jobs[id]
                 const active = job && job.status !== 'failed'
-                const anchor = id === 'language' ? 'language-model' : undefined
+                const anchor = id === 'language' ? 'language-model' : id === 'vision' ? 'skin-model' : undefined
                 return <article className="resource-card" id={anchor} tabIndex={anchor ? -1 : undefined} key={id}>
                     <h2><FiCpu />{t['resource_' + id]}</h2>
                     <details>
@@ -136,6 +137,7 @@ export default function Resources() {
                     </div>}
                     {job?.status === 'failed' && <p className="warning" role="alert">{t[job.reason]}</p>}
                     {id === 'vision' && <>
+                        <SkinSwitch />
                         <p>{t.skinImportHelp}</p>
                         <input type="file" accept=".onnx" ref={modelFile} hidden onChange={(event) => {
                             const file = event.target.files[0]

@@ -1,14 +1,17 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { webllmAdapterPlugin } from './scripts/webgpu-windows.js'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+    optimizeDeps: { exclude: ['@mlc-ai/web-llm'] },
+    worker: { plugins: () => [webllmAdapterPlugin()] },
     build: { chunkSizeWarningLimit: 700, copyPublicDir: false },
     plugins: [
-        react(), tailwindcss(),
+        react(), tailwindcss(), webllmAdapterPlugin(),
         {
             name: 'careanywhere-release-assets',
             apply: 'build',

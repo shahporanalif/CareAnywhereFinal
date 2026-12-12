@@ -1,5 +1,8 @@
 export const skinStrings = {
     en: {
+        skinBuildUnavailable: 'This build does not support experimental image analysis. Open the local research build to enable it.',
+        skinEvidence: 'Book search for symptoms of the top experimental suggestion only —',
+        skinNoMatch: 'No matching symptom passage was verified in this book. The image suggestion remains uncertain.',
         skinWasmFallback: 'WASM fallback',
         skinImport: 'Install local ONNX file', skinImportHelp: 'Select the verified FP32 export from the conversion tools. The model stays in this browser.',
         skinArtifactInvalid: 'This file does not match the verified skin-model export.', skinMissing: 'Install the verified skin model in Offline resources to analyze an image.',
@@ -17,6 +20,9 @@ export const skinStrings = {
         skinTiming: '{provider} · setup {init} ms · image inference {run} ms',
     },
     bn: {
+        skinBuildUnavailable: 'এই সংস্করণে পরীক্ষামূলক ছবি বিশ্লেষণ নেই। এটি চালু করতে স্থানীয় গবেষণা সংস্করণ খুলুন।',
+        skinEvidence: 'ছবির মডেলের প্রথম অনুমানের লক্ষণ বইয়ে খোঁজা হয়েছে —',
+        skinNoMatch: 'বইয়ে এই অনুমানের সঙ্গে মেলে এমন লক্ষণ যাচাই করা যায়নি। ছবির ফল অনিশ্চিত।',
         skinWasmFallback: 'বিকল্প WASM',
         skinImport: 'স্থানীয় ONNX ফাইল ইনস্টল করুন', skinImportHelp: 'রূপান্তর টুলের যাচাইকৃত FP32 ফাইল বেছে নিন। মডেলটি এই ব্রাউজারে থাকবে।',
         skinArtifactInvalid: 'ফাইলটি যাচাইকৃত ত্বক মডেলের সঙ্গে মেলে না।', skinMissing: 'ছবি বিশ্লেষণ করতে অফলাইন রিসোর্সে যাচাইকৃত ত্বক মডেল ইনস্টল করুন।',

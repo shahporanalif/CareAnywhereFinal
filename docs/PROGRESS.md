@@ -76,3 +76,44 @@
 ## Bangla retrieval investigation
 
 - Ran 86 synthetic cases with the existing cached E5 worker, isolated source ranking from language model selection, and measured the threshold and excerpt truncation failure modes. Added a QA-only benchmark harness and an implementation plan for approval. Production architecture is unchanged. [Synthetic retrieval report](RETRIEVAL_BENCHMARK.md)
+
+## Vision screening research increment
+
+Reviewed the [pre-change audit](computer-vision-audit.md) and implemented the [vision workflow](vision-architecture.md). Added quality preflight, optional photo retention, experimental warnings, score gates, explicit eye refusal, evaluation scripts and optional research contracts. No new medical model or dataset installed. Existing release build gates remain.
+
+Verification on this checkout: npm run lint passed, npm test passed 35/35, npm run build passed with 18 precache entries and a Vite inlineDynamicImports deprecation warning. An isolated local Chrome smoke check in a 375 px iframe used a generated checkerboard. First virtual-time run stopped before the photo control appeared. Real-time run verified the live emergency override, image preview, both unsupported eye warnings, unchecked skin photo persistence and removal. No new real clinical inference, camera, disconnected reload or physical phone verification.
+
+### Change inventory relative to frontEnd/react
+
+Modified files
+- package.json and package-lock.json (declare already locked sharp 0.35.6 as a direct development dependency)
+- src/components/chatBot/inputs/Composer.jsx, src/pages/Assistant.jsx, src/index.css
+- src/utils/ai/answerWithImage.js, skinClient.js, skinImageInput.js and skinRanking.js
+- src/utils/workers/skin.worker.js
+- ../../docs/PROGRESS.md
+
+New files
+- src/utils/vision/copy.js, maps.js, quality.js, runtime.js, scores.js and urgency/index.js
+- src/components/common/VisionOverlay.jsx
+- scripts/vision-data.js, scripts/vision-evaluate.js and test/vision.test.js
+- ../../docs/computer-vision-audit.md, vision-architecture.md, skin-models.md, eye-models.md, dataset-preparation.md, image-quality-assessment.md, explainable-ai.md, clinical-urgency-engine.md, vision-model-evaluation.md and offline-vision-inference.md
+
+Next gate: independent review of the emergency prompts and matched licensed cohorts with patient-level holdouts. Retain clinical release restrictions.
+
+## Windows WebGPU adapter compatibility
+
+WebLLM's bundled TVM request now omits powerPreference on Windows via a scoped Vite transform in development and worker builds. The embedding worker also clears the Transformers.js default on Windows. No console filter or GPU disablement. Recheck the transform when updating WebLLM. Verified dev transform and production worker output, lint, 36 tests and PWA build. Live console during cached inference remains unverified.
+
+## Offline answer and Qwen diagnostics
+
+Header and chat distinguish Qwen availability from E5 cache state. Verify and infer with 90-second limits, recheck language readiness after embedding, and surface missing, incompatible, unverified, failed or pending states. Qwen composes a constrained plan for one or two independently cited source sentences and an optional localized follow-up. Retrieval-only responses can highlight a matching sentence. Full excerpts remain expandable. No free-form clinical generation. New brief tests cover citation integrity, rejection and readiness. Lint, 38 tests and PWA build passed. Live profile unavailable (browser connection error). New grammar and timing still need a real cached Qwen offline test.
+
+## Skin prediction before symptom lookup
+
+Image turns now stop when the attachment is missing, disabled, unconfirmed, uncertain or failed. The accepted top label drives E5 symptom retrieval. A cited answer sentence requires the explicit label and a symptom marker. Lexical matching can miss synonyms or translations and cannot prove clinical relevance. Text-only turns remain independent. The composer links to Settings and the skin resource. Local .env.development.local permits research opt-in, production remains off.
+
+Reproduced the pinned FP32 ONNX graph from matching local weights in tools/modelConversion/work/export/skin-vit-fp32.onnx. SHA-256, all 22 labels and top-five ordering matched. Real ONNX Runtime Web WASM parity passed on three synthetic fixtures (4.58 s initialization, 3.05–4.46 s inference). See work/export/parity.json. No patient image was evaluated. Browser import and clinical validation remain outstanding. Lint, 40 tests and PWA build passed.
+
+## Discoverable skin opt-in
+
+Shared SkinSwitch now appears first in Settings and beside the local ONNX installer. Both use the same workspace preference. Release gates remain unchanged. Verified both switches rendered enabled for interaction in isolated Chrome on localhost port 5173. Lint, tests and production PWA build passed.

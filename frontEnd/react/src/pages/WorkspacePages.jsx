@@ -1,5 +1,6 @@
 import { FiActivity, FiCompass, FiSettings } from 'react-icons/fi'
 import { Link } from 'react-router'
+import SkinSwitch from '../components/common/SkinSwitch'
 import LocalDataControls from '../components/common/LocalDataControls'
 import { LanguageSelect, ThemeSelect } from '../components/common/Preferences'
 import { useWorkspace } from '../contexts/Workspace'
@@ -14,14 +15,16 @@ function Page({ icon: Icon, title, intro, children }) {
 }
 
 export function Settings() {
-    const { t, experimentalBuild, experimentalSkin, setExperimentalSkin } = useWorkspace()
+    const { t } = useWorkspace()
     return <Page icon={FiSettings} title={t.settings} intro={t.settingsIntro}>
+        <div className="settings-card" id="skin-analysis">
+            <h2>{t.resource_vision}</h2>
+            <SkinSwitch />
+            <Link className="page-link" to="/resources#skin-model">{t.skinImport}</Link>
+        </div>
         <div className="settings-card">
             <label>{t.theme}<ThemeSelect /></label>
             <label>{t.language}<LanguageSelect /></label>
-            <label>{t.phaseExperimental}<input type="checkbox" disabled={!experimentalBuild} checked={experimentalSkin}
-                onChange={(event) => setExperimentalSkin(event.target.checked)} /></label>
-            <p>{experimentalBuild ? t.phaseExperimentText : t.phaseImageDisabled}</p>
         </div>
         <LocalDataControls />
     </Page>
