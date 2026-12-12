@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+
+# Large models and licensed reference collections are distributed separately.
+frontEnd/react/public/aiModels/*
+!frontEnd/react/public/aiModels/README.md
+frontEnd/react/public/knowledge/*
+!frontEnd/react/public/knowledge/README.md
+
+# Isolated one-time model conversion and validation artifacts.
+tools/modelConversion/.venv/
+tools/modelConversion/work/
+tools/modelConversion/__pycache__/

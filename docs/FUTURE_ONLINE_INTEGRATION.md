@@ -1,0 +1,7 @@
+# Future authenticated integration
+
+Authentication screens remain placeholders. A future service could use a reviewed sign-up and sign-in flow with secure server sessions and optional passkeys. Use a per-user local workspace once identity is verified. A server-issued, signed offline grant should bind subject, origin, a device key, scope, expiry and audience. Verify using pinned verification keys. Short expiry limits stale grants but cannot revoke an already offline device immediately. Detect clock rollback and require reauthentication after expiry.
+
+Separate data encryption from login. Enroll or unlock a per-user encrypted local workspace after verification, with key wrapping and recovery as described in [Privacy and security](PRIVACY_AND_SECURITY.md). On logout, cancel workers and queued operations, clear active credentials and decryption keys, then offer explicit workspace removal. Make retention and whether local data survives sign-out clear before logout. Treat browser cache clearing and device loss separately.
+
+Any future synchronization must be opt-in, authenticated and audited. Use per-record versions, idempotent operation IDs, ownership checks and deletion tombstones. Surface conflicts for medical content and preserve both versions until reviewed. Keep account metadata separate from image/document storage. Agree on region, retention, export and deletion before sending any sensitive information. No sign-up API, MongoDB, fake session or online inference provider is implemented.
