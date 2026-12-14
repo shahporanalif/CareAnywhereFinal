@@ -2,12 +2,12 @@ import { isWindows } from '../../../scripts/webgpu-windows.js'
 import { env, pipeline } from '@huggingface/transformers'
 import wasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url'
 import factory from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url'
-import { embeddingCache, missingEmbeddingBytes } from '../ai/embeddingCache.js'
-import { embeddingFiles, modelFile, resources } from '../ai/catalog.js'
+import { missingEmbeddingBytes } from '../ai/embeddingCache.js'
+import { modelFile, profile } from '../ai/catalog.js'
 import { createEmbedder } from '../ai/embeddingRuntime.js'
 import { pageChunks } from '../ai/knowledgeText.js'
 
-const resource = resources.find(({ id }) => id === 'embedding')
+let assets
 env.allowRemoteModels = false
 env.allowLocalModels = true
 env.useBrowserCache = false
@@ -16,7 +16,8 @@ env.useWasmCache = false
 env.customCache = {
     match(url) {
         if (typeof url !== 'string') return Promise.resolve(undefined)
-        const file = embeddingFiles.find(({ path }) => url.endsWith('/' + path))
+        const { resource, cache: embeddingCache, files } = assets
+        const file = files.find(({ path }) => url.endsWith('/' + path))
         return file ? caches.match(modelFile(resource, file.path), { cacheName: embeddingCache }) : Promise.resolve(undefined)
     },
     put() { throw new Error('Unexpected runtime cache write') },
@@ -39,12 +40,14 @@ self.fetch = (input, options) => {
 }
 
 let session
-self.onmessage = async ({ data: { id, type, data } }) => {
+self.onmessage = async ({ data: { id, type, data, tri = false } }) => {
     const started = performance.now()
     try {
         const warm = Boolean(session)
         session ??= (async () => {
-            if (await missingEmbeddingBytes()) throw new Error('embedMissing')
+            assets = profile(tri)
+            const { resource } = assets
+            if (await missingEmbeddingBytes(tri)) throw new Error('embedMissing')
             return createEmbedder(pipeline, resource.name, {
                 device: 'wasm', local_files_only: true, revision: resource.revision,
             })

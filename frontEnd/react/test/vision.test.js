@@ -38,7 +38,7 @@ test('emergency and urgent symptoms bypass storage, model and RAG', async () => 
 test('wrong modality cannot reach skin RAG and symptoms override it', async () => {
     for (const photoKind of ['external', 'fundus', 'other']) {
         const result = await answerWithImage({ photoKind, locale: 'en', question: 'photo' }, {}, true, true)
-        assert.match(result.blocks[0].text, /No eye analysis/)
+        assert.match(result.blocks[0].text, photoKind === 'other' ? /could not identify/ : photoKind === 'fundus' ? /unavailable/ : /cannot assess/)
     }
     assert.equal(assess({ text: 'severe eye pain and vision changes' }).level, 4)
     assert.equal(assess({ text: 'hot swollen skin and confusion' }).level, 4)
@@ -115,4 +115,12 @@ test('evaluation excludes train data, handles ties and missing measurements', ()
     assert.equal(result.ece, 0)
     assert.equal(result.peakBytes, null)
     assert.throws(() => evaluate([{ ...rows[0], split: 'train' }]))
+})
+
+test('short photo questions stay with the photo even if it cannot be analysed',async()=>{
+    for (const question of ['ki eta','Ki  eita?', 'কি এটা','eta ki','what is this']) {
+        const reply=await answerWithImage({question,locale:'en',useBackend:true,photoKind:'unknown'},new Blob())
+        assert.equal(reply.blocks.length,1)
+        assert.equal(reply.blocks[0].type,'warning')
+    }
 })

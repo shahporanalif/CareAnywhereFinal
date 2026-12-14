@@ -1,3 +1,4 @@
+import { topicScore } from './symptomTerms.js'
 export function cosine(left, right) {
     if (!left.length || left.length !== right.length) return -1
     let product = 0
@@ -15,15 +16,16 @@ function terms(text) {
     return new Set(text.toLowerCase().match(/[\p{L}\p{M}]{3,}/gu) ?? [])
 }
 
-export function retrieve(question, vector, records, { topK = 4, threshold = .79, keywords = true } = {}) {
+export function retrieve(question, vector, records, { topK = 4, tri = false, threshold = tri ? .32 : .79, keywords = true } = {}) {
     const queryTerms = terms(question)
     const ranked = []
     for (const record of records) {
         const score = cosine(vector, record.vector)
-        if (score < threshold) continue
+        const topic = tri ? topicScore(question, record.text) : null
+        if (topic === 0 || score < (topic ? Math.min(.08, threshold) : threshold)) continue
         const sourceTerms = keywords ? terms(record.text) : new Set()
         const overlap = [...queryTerms].filter((term) => sourceTerms.has(term)).length
-        ranked.push({ record, score: score + Math.min(.04, overlap * .01), sourceTerms })
+        ranked.push({ record, score: score + (topic ?? 0) * .12 + Math.min(.04, overlap * .01), sourceTerms })
     }
     ranked.sort((left, right) => right.score - left.score)
     const accepted = []
@@ -56,12 +58,10 @@ export function validateLine(value, sources) {
     return { text: inlineText, ids }
 }
 
-export function languageFor(question, locale) {
-    if (/\p{Script=Bengali}/u.test(question)) return 'bn'
-    return /[a-z]{2}/i.test(question) ? 'en' : locale
-}
+export { responseLanguage as languageFor } from './multilingual.js'
 
 export function urgentQuestion(question) {
+    if (/\b(?:shash|shas|sas|nishshash)\s*(?:nite\s*)?(?:koshto|kosto|parchi na|parchhi na)|(?:thot|jib|gola)\s*(?:fule|phule|fulche)/iu.test(question)) return true
     return /(?:struggl\w* to breathe|can(?:not|'t) breathe|difficulty breathing|trouble breathing|(?:lip|tongue|throat)s? (?:are |is )?(?:swelling|swollen)|(?:swollen|swelling of (?:the |my )?)(?:lips?|tongue|throat)|শ্বাস\s*(?:কষ্ট|নিতে\s*(?:কষ্ট|পারছি না))|(?:ঠোঁট|জিহ্বা|গলা)(?:\s*ফুলে|\s*ফোলা))/iu.test(question)
 }
 

@@ -1,3 +1,4 @@
+import { useTri } from './catalog.js'
 import { fixtureBook } from '../offline/readiness.js'
 import { runLocalInference } from './localLifecycle.js'
 import * as pdfjs from 'pdfjs-dist'
@@ -10,6 +11,7 @@ import { chunkDefaults } from './knowledgeText.js'
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker
 
 export async function indexKnowledge(blob, title, signal, progress, options = chunkDefaults) {
+    if (useTri) options = { ...options, tokens: 120, overlap: 24 }
     if (blob.size > 80 * 1024 * 1024) throw new Error('invalidPdf')
     async function run() {
         const started = performance.now()

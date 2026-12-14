@@ -1,38 +1,39 @@
+import VoiceInput from '../components/common/VoiceInput'
+import Review from '../components/common/Review'
+import { libraryCopy } from '../utils/libraryCopy.js'
 import { canSubmitOffline, fixtureBook } from '../utils/offline/readiness.js'
 import { languageIssue } from '../utils/ai/brief.js'
 import { copy } from '../utils/vision/copy.js'
-import { urgentQuestion } from '../utils/ai/retrieval.js'
 import { runLocalInference } from '../utils/ai/localLifecycle.js'
 import { useEffect, useRef, useState } from 'react'
-import { FiActivity, FiArrowUpRight, FiBookOpen, FiClipboard, FiDroplet, FiEye } from 'react-icons/fi'
-import { Link, useNavigate } from 'react-router'
+import { FiActivity, FiArrowUpRight, FiBookOpen, FiBarChart2, FiDroplet, FiEye } from 'react-icons/fi'
+import { useNavigate } from 'react-router'
 import { toast } from 'react-toastify'
 import { loadAttachment, saveMessage } from '../utils/database/localData'
 import { answerWithImage } from '../utils/ai/answerWithImage.js'
 import { useModels } from '../contexts/modelContext'
 import ConversationControls from '../components/chatBot/ConversationControls'
-import KnowledgeSetup from '../components/common/KnowledgeSetup'
 import SavedAttachment from '../components/chatBot/responses/SavedAttachment'
+import { useOffline } from '../contexts/offlineContext'
 import { useWorkspace } from '../contexts/Workspace'
 import Composer from '../components/chatBot/inputs/Composer'
-import Response from '../components/chatBot/responses/Response'
+import Response, { PdfReferences } from '../components/chatBot/responses/Response'
 
-const promptIcons = [FiEye, FiDroplet, FiClipboard, FiBookOpen]
+const promptIcons = [FiDroplet, FiEye, FiBookOpen, FiBarChart2]
 
 export default function Assistant({ chatId, workspaceKey }) {
+    const { updateAvailable, applyUpdate } = useOffline()
     const { chats, historyReady, databaseReady, refreshHistory, language, experimentalSkin, t } = useWorkspace()
     const navigate = useNavigate()
     const models = useModels()
-    const { cached, device, knowledge, busy, gpuReady, reportGpuFailure, embeddingReady, embeddingStatus } = models
-    const issue = languageIssue(models)
+    const { cached, device, reportGpuFailure } = models
     const latest = useRef(models)
     useEffect(() => { latest.current = models }, [models])
-    const checking = !historyReady || cached.embedding === undefined || knowledge === undefined
-    const ready = !checking && databaseReady && embeddingReady && knowledge
     const initialChat = chats.find(({ id }) => id === chatId)
     const [activeId, setActiveId] = useState(initialChat?.id)
     const [draft, setDraft] = useState('')
     const [image, setImage] = useState(null)
+    const [previews,setPreviews]=useState([])
     const [saving, setSaving] = useState(false)
     const [processing, setProcessing] = useState(null)
     const [outcome, setOutcome] = useState(null)
@@ -44,21 +45,11 @@ export default function Assistant({ chatId, workspaceKey }) {
     const bottom = useRef(null)
     const chat = chats.find(({ id }) => id === activeId)
 
-    function canSubmit(text, hasImage, confirmed) {
+    function canSubmit(text, hasImage, confirmed, kind) {
         return canSubmitOffline({
-            database: historyReady && databaseReady, ready: ready && !busy, text,
-            urgent: Boolean(text && urgentQuestion(text)),
-            imageReady: hasImage && confirmed && experimentalSkin && cached.vision && device.vision,
+            database: historyReady && databaseReady, text,
+            imageReady: hasImage && confirmed && experimentalSkin && device.vision && (cached.vision || kind==='fundus' || kind==='external'),
         })
-    }
-
-    function setupActions(reason) {
-        return <div className="resource-actions">
-            {(knowledge === false || reason === 'knowledgeMissing') &&
-                <Link className="secondary" to="/resources#medical-book">{t.setupImport}</Link>}
-            {(cached.embedding === false || reason === 'embedMissing') &&
-                <Link className="secondary" to="/resources#models">{t.setupInstall}</Link>}
-        </div>
     }
 
     useEffect(() => {
@@ -84,7 +75,7 @@ export default function Assistant({ chatId, workspaceKey }) {
     }
 
     async function respond(id, message, previous = [], transient) {
-        if (operation.current || !canSubmit(message.text, message.imageName || transient, message.skinConfirmed)) return
+        if (operation.current || !canSubmit(message.text, message.imageName || transient, message.skinConfirmed, message.photoKind)) return
         const controller = new AbortController()
         operation.current = controller
         setOutcome(null)
@@ -94,12 +85,18 @@ export default function Assistant({ chatId, workspaceKey }) {
             const photo = transient ?? (message.imageName ? await loadAttachment(message.id) : null)
             controller.signal.throwIfAborted()
             const response = await runLocalInference(controller.signal, () => answerWithImage({
-                expectsPhoto: Boolean(message.imageName || message.photoKind), photoKind: message.photoKind ?? 'skin', question: message.text, history: previous, locale: language, signal: controller.signal,
-                getLanguage: () => ({ ready: latest.current.gpuReady, reason: languageIssue(latest.current) }), embeddingReady, reportGpuFailure,
+                useBackend:true, pending: message.clarification, knowledgeReady: latest.current.knowledge,
+                expectsPhoto: Boolean(message.imageName || message.photoKind), photoKind: message.photoKind ?? 'skin', selected: message.selected, question: message.text, history: previous, locale: language, signal: controller.signal,
+                getLanguage: () => ({ ready: latest.current.gpuReady, reason: languageIssue(latest.current) }), embeddingReady: latest.current.embeddingReady, reportGpuFailure,
                 publish: setStream, status: setProcessing,
             }, photo, message.skinConfirmed, experimentalSkin))
             controller.signal.throwIfAborted()
-            await saveMessage(id, { ...response, replyTo: message.id })
+            const access = {
+                offline:navigator.onLine===false,
+                urgent:response.blocks.some(b=>b.urgent),
+                cited:response.blocks.some(b=>b.type==='source'),
+            }
+            await saveMessage(id, { ...response, access, replyTo: message.id })
             await refreshHistory()
         } catch (error) {
             if (!controller.signal.aborted) {
@@ -123,24 +120,27 @@ export default function Assistant({ chatId, workspaceKey }) {
         setStream(null)
     }
 
-    async function send(context = '') {
-        const text = [draft.trim(), context].filter(Boolean).join('\n')
+    async function send(textOnly = false, selected = []) {
+        const photo = textOnly ? null : image
+        const text = draft.trim()
         if (text.length > 1200) { toast.error(t.ragTooLong); return }
-        if (!canSubmit(text, image, image?.confirmed) || operation.current || savePending.current) return
+        if (!canSubmit(text, photo, photo?.confirmed, photo?.kind) || operation.current || savePending.current) return
         savePending.current = true
         setSaving(true)
         const id = activeId ?? crypto.randomUUID()
-        const message = { id: crypto.randomUUID(), role: 'user', text, photoKind: image?.kind, transientPhoto: Boolean(image && !image.save),
-            imageName: image?.save ? image.name : undefined, skinConfirmed: image?.confirmed }
+        const message = { id: crypto.randomUUID(), role: 'user', text, selected,
+            clarification: photo ? undefined : chat?.messages.at(-1)?.pending, photoKind: photo?.kind, transientPhoto: Boolean(photo && !photo.save),
+            imageName: photo?.save ? photo.name : undefined, skinConfirmed: photo?.confirmed }
         try {
-            await saveMessage(id, message, { newTitle: activeId ? undefined : (text || image.name).slice(0, 160), attachment: image?.save ? image.file : undefined })
+            await saveMessage(id, message, { newTitle: activeId ? undefined : (text || photo.name).slice(0, 160), attachment: photo?.save ? photo.file : undefined })
+            if (message.transientPhoto) setPreviews(old=>[...old.slice(-2),{id:message.id,file:photo.file}])
             await refreshHistory()
             setActiveId(id)
             if (!activeId) navigate('/chat/' + id, { replace: true, state: { workspaceKey } })
             setDraft('')
             updateImage(null)
             const previous = chat?.messages.filter(({ role, text: value }) => role === 'user' && value).map(({ text: value }) => value)
-            void respond(id, message, previous, image?.file)
+            void respond(id, message, previous, photo?.file)
             return true
         } catch {
             toast.error(t.storageError)
@@ -157,17 +157,22 @@ export default function Assistant({ chatId, workspaceKey }) {
                     <div className="thread-inner">
                         {chat.messages.map((message) => <article key={message.id} className={'message ' + message.role}>
                             <h2>{message.role === 'user' ? t.you : t.assistant}</h2>
-                            {message.mode === 'ai' && <p className="specialty">{t.ragAI}</p>}
-                            {message.mode === 'retrieval' && <p className="specialty">{t.ragRetrieval}</p>}
+
                             {import.meta.env.VITE_CAREANYWHERE_QA === 'true' && message.timing &&
                                 <pre aria-label="QA timing">{JSON.stringify(message.timing)}</pre>}
                             {message.text && <Response block={{ type: 'text', text: message.text }} />}
-                            {message.transientPhoto && <small>{copy[language].removed}</small>}
+                            {message.transientPhoto && <SavedAttachment id={message.id} name={t.attachment}
+                                temporary file={previews.find(p=>p.id===message.id)?.file}
+                                label={copy[language].temporary} expired={copy[language].removed} />}
                             {message.imageName && <SavedAttachment id={message.id} name={message.imageName} label={t.attachment} />}
                             {import.meta.env.VITE_CAREANYWHERE_QA !== 'true' &&
                                 message.blocks?.some((block) => fixtureBook({ title: block.source?.title })) &&
                                 <p className="warning">{t.phaseQaFixture}</p>}
-                            {message.blocks?.map((block, index) => <Response key={index} block={block} onSelect={setDraft} />)}
+                            {message.blocks?.filter(b=>b.type!=='source').map((block, index) => <Response key={index} block={block} onSelect={setDraft} />)}
+                            {message.blocks?.some(b=>b.type==='source') && <footer className="pdf-footer">
+                                <strong><FiBookOpen aria-hidden="true" /> {language==='bn'?'তথ্যসূত্র':'References'} · PDF</strong>
+                                <PdfReferences blocks={message.blocks} />
+                            </footer>}
                         </article>)}
                         {processing && <p className="processing" role="status"><span />{t[processing]}</p>}
                         {stream && <article className="message assistant">
@@ -176,43 +181,20 @@ export default function Assistant({ chatId, workspaceKey }) {
                         </article>}
                         {outcome && <div className="result" role="status">
                             <Response block={{ type: 'warning', text: t[outcome.reason] }} />
-                            {setupActions(outcome.reason)}
                             {outcome.message && <button className="secondary"
-                                disabled={outcome.message.transientPhoto || !canSubmit(outcome.message.text, outcome.message.imageName, outcome.message.skinConfirmed)}
+                                disabled={outcome.message.transientPhoto || !canSubmit(outcome.message.text, outcome.message.imageName, outcome.message.skinConfirmed, outcome.message.photoKind)}
                                 onClick={() => respond(activeId, outcome.message)}>{t.retry}</button>}
                         </div>}
                         <div ref={bottom} />
                     </div>
                 </div></>
-            ) : !ready ? (
-                <section className="welcome setup-welcome" aria-labelledby="setup-title">
-                    <div className="welcome-inner">
-                        <div className="hero-mark"><FiBookOpen /></div>
-                        <h1 id="setup-title">{t.phaseSetup}</h1>
-                        <p className="intro">{t.setupWelcome}</p>
-                        <div className="settings-card">
-                            <h2>{checking ? t.phaseChecking : t.modeMissing}</h2>
-                            {historyReady && !databaseReady && <p className="warning">{t.storageError}</p>}
-                            {!checking && !device.embedding && <p className="warning">{t.setupUnsupported}</p>}
-                            {cached.embedding === false && <p>{t.embedMissing}</p>}
-                            {cached.embedding && !embeddingReady && device.embedding &&
-                                <p role="status">{embeddingStatus === 'failed' ? t.embedFailed : t.ragTesting}</p>}
-                            {knowledge === false ? <KnowledgeSetup compact /> : setupActions()}
-                            <p>{t.setupRetrievalHelp}</p>
-                            <p>{t.setupFullHelp}</p>
-                            <Link className="secondary" to="/resources">{t.resources}</Link>
-                        </div>
-                    </div>
-                </section>
             ) : (
                 <section className="welcome" aria-labelledby="welcome-title">
                     <div className="welcome-inner">
                         <div className="hero-mark"><FiActivity /></div>
                         <p className="specialty">{t.specialty}</p>
                         <h1 id="welcome-title">{t.welcome}</h1>
-                        <p className="intro">{t.phaseAiIdentity} · {t.intro}</p><Link className="secondary" to="/resources">{t.phaseSetup}</Link>
-                        {cached.language === false && device.language &&
-                            <Link className="secondary" to="/resources#language-model">{t.setupInstall}</Link>}
+                        <p className="intro">{libraryCopy[language].ask}</p>
                         <div className="suggestions">
                             {t.suggestions.map(([title, prompt], index) => {
                                 const Icon = promptIcons[index]
@@ -227,19 +209,16 @@ export default function Assistant({ chatId, workspaceKey }) {
                 </section>
             )}
             <div className="composer-area">
-                {chat && !ready && <div className="warning setup-help" role="status">
-                    <p>{checking ? t.phaseChecking : t.modeMissing}</p>
-                    {cached.embedding === false && <p>{t.embedMissing}</p>}
-                    {knowledge === false ? <KnowledgeSetup compact /> : setupActions()}
-                </div>}
-                {ready && image && !draft.trim() && !canSubmit('', image, image.confirmed) && !busy &&
-                    <p className="warning setup-help">{t.setupImageNeedsText}</p>}
-                {ready && !gpuReady && <p className="vision-feedback" role="status">
-                    {t[issue] ?? t.languageUnavailable} <Link to="/resources#language-model">{t.languageSetup}</Link>
-                </p>}
+                {updateAvailable && !processing && !saving && !draft && !image && <button className="secondary" onClick={applyUpdate}>{t.updateApp}</button>}
+                {historyReady && !databaseReady && <p role="alert">{t.storageError}</p>}
+                <div className="care-actions">
+                    <VoiceInput key={activeId ?? 'new'} language={language} setDraft={setDraft} disabled={saving||Boolean(processing)} />
+                    <button type="button" className="secondary" onClick={()=>navigate('/resources#nearby')}>{libraryCopy[language].tabs[3]}</button>
+                </div>
+                <div className="care-tools"><Review key={activeId ?? 'new'} chat={chat} language={language}/></div>
                 <Composer draft={draft} setDraft={setDraft} image={image} setImage={updateImage} onSend={send} onStop={stop}
                     pending={Boolean(processing)} saving={saving || !historyReady}
-                    canSend={context => canSubmit(draft.trim() || context, image, image?.confirmed)} input={textarea} />
+                    canSend={textOnly => canSubmit(draft.trim(), textOnly ? null : image, image?.confirmed, image?.kind)} input={textarea} />
                 <Response block={{ type: 'warning', text: t.disclaimer }} />
             </div>
         </div>

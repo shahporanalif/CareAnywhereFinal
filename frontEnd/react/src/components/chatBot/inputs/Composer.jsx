@@ -1,28 +1,71 @@
-import { Link } from 'react-router'
+import { detectPhoto } from '../../../utils/ai/skinClient.js'
+import { runLocalInference } from '../../../utils/ai/localLifecycle.js'
+import { cachedRouter, prepareRouter, prepareModels } from '../../../utils/vision/routerCache.js'
 import { useModels } from '../../../contexts/modelContext'
-import { routePhoto } from '../../../utils/vision/runtime.js'
+import { responseLanguage } from '../../../utils/ai/multilingual.js'
 import { flags, assess } from '../../../utils/vision/urgency/index.js'
 import { copy } from '../../../utils/vision/copy.js'
 import { imageTypes, prepareAttachment } from '../../../utils/ai/skinImageInput.js'
-import { useRef, useState } from 'react'
-import { FiArrowUp, FiImage, FiSquare, FiX } from 'react-icons/fi'
+import { useEffect, useRef, useState } from 'react'
+import { FiArrowUp, FiCamera, FiImage, FiSquare, FiX } from 'react-icons/fi'
 import { toast } from 'react-toastify'
 import { useWorkspace } from '../../../contexts/Workspace'
 
 export default function Composer({ draft, setDraft, image, setImage, onSend, onStop, pending, saving, canSend, input }) {
     const fileInput = useRef(null)
-    const { t, experimentalSkin, language } = useWorkspace()
-    const { cached } = useModels()
+    const { t, experimentalBuild, setExperimentalSkin, language } = useWorkspace()
+    const { cached, refresh } = useModels()
     const camera = useRef(null)
     const v = copy[language]
+    const details = useRef(null)
     const [info, setInfo] = useState({ selected: [] })
-    const fields = ['duration', 'pain', 'history']
-    const context = fields.filter(k => info[k]?.trim()).map(k => v[k] + ' — ' + info[k]).join(', ')
-    const check = assess({ ...info, text: draft + ' ' + context, image }, language)
+    const check = assess({ ...info, text: draft, image }, responseLanguage(draft, language))
     const update = (key, value) => setInfo({ ...info, [key]: value })
     const [preparing, setPreparing] = useState(false)
     const generation = useRef(0)
-    const submitAllowed = canSend(context) && check.level < 3 && (!image || routePhoto(image.kind) === 'skin') && !pending && !saving && !preparing
+    const [stage, setStage] = useState('')
+    const controller = useRef(null)
+    useEffect(() => () => controller.current?.abort(), [])
+    const idle = !pending && !saving && !preparing
+    const submitAllowed = idle && canSend()
+    const textOnlyAllowed = idle && image && check.level < 3 && canSend(true)
+
+    async function inspect(preview) {
+        const { file } = preview
+        controller.current?.abort()
+        const { signal } = controller.current = new AbortController()
+        setPreparing(true)
+        try {
+            if (!experimentalBuild) { setStage('disabled'); return }
+            if (!await cachedRouter()) {
+                setStage('wait')
+                await runLocalInference(signal, () => prepareRouter(signal))
+                signal.throwIfAborted()
+                await refresh()
+            }
+            signal.throwIfAborted()
+            setExperimentalSkin(true)
+            setStage('checking')
+            const kind = await runLocalInference(signal, () => detectPhoto(file, signal))
+            signal.throwIfAborted()
+            if (kind==='skin' && !cached.vision) {
+                setStage('wait')
+                await runLocalInference(signal, () => prepareModels(signal))
+                await refresh()
+                signal.throwIfAborted()
+            }
+            if (details.current && ['external','fundus','skin'].includes(kind)) details.current.open=true
+            setStage(kind === 'skin' ? 'skinReady' : ['external', 'fundus'].includes(kind) ? 'eyeFound' : 'rejected')
+            setImage({ ...preview, kind, confirmed: kind === 'skin' || kind === 'external' })
+        } catch (error) {
+            if (!signal.aborted) {
+                setStage('retry')
+                if (error.message === 'visionMemory') toast.error(v.memory)
+            }
+        } finally {
+            if (!signal.aborted) setPreparing(false)
+        }
+    }
 
     async function choose(event) {
         const original = event.dataTransfer?.files[0] ?? event.target.files?.[0]
@@ -32,10 +75,13 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
         const selection = ++generation.current
         setPreparing(true)
         setImage(null)
+        setStage('checking')
         try {
             const file = await prepareAttachment(original)
             if (selection === generation.current && fileInput.current) {
-                setImage({ file, name: file.name, kind: '', url: URL.createObjectURL(file), confirmed: false })
+                const preview = { file, name: file.name, kind: '', url: URL.createObjectURL(file), confirmed: false }
+                setImage(preview)
+                await inspect(preview)
             }
         } catch (error) {
             if (selection === generation.current && fileInput.current) toast.error((t[error.message] ?? t.skinInvalid) + ' ' + v.invalid)
@@ -48,54 +94,45 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
         <form className="composer" autoComplete="off" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); choose(e) }}
             onSubmit={async event => {
                 event.preventDefault()
-                if (submitAllowed && await onSend(context)) setInfo({ selected: [] })
+                if (submitAllowed && await onSend(false, info.selected)) {
+                    setInfo({ selected: [] })
+                    if (details.current) details.current.open = false
+                }
             }}>
             {check.level >= 3 && <p className="vision-feedback" role="alert">
                 {v.title} · {check.level}/4 — {check.message}
             </p>}
-            <details className="vision-options">
-                <summary>{v.title} · {info.selected.length}</summary>
+            {image && ['external','fundus','skin'].includes(image.kind) && <p className="vision-feedback">{v.photoFlags}</p>}
+            <details ref={details} className="vision-options">
+                <summary>{v.optional}{info.selected.length > 0 && ' · ' + info.selected.length}</summary>
                 <p>{v.note}</p>
                 {Object.entries(flags).map(([key, labels]) => <label key={key}>
                     <input type="checkbox" checked={info.selected.includes(key)}
                         onChange={e => update('selected', e.target.checked ? [...info.selected, key] : info.selected.filter(k => k !== key))} />
                     {labels[language === 'bn' ? 2 : 1]}
                 </label>)}
-                {fields.map(key => <label key={key}>{v[key]}
-                    <input type="text" maxLength={100} value={info[key] ?? ''} onChange={e => update(key, e.target.value)} />
-                </label>)}
-                <label><input type="checkbox" checked={Boolean(info.general)} onChange={e => update('general', e.target.checked)} />{v.general}</label>
             </details>
-            {check.level < 3 && (context || image || info.general) && <p className="vision-feedback" role="status">
-                {v.title} · {check.level}/4 — {check.message}
-            </p>}
-            {image && <div className="vision-feedback">
-                <p role="status">{v.quality}</p>
-                <select aria-label={v.type} value={image.kind} disabled={saving}
-                    onChange={e => setImage({ ...image, kind: e.target.value, confirmed: false, save: false })}>
-                    <option value="">{v.type}</option>
-                    {['skin', 'external', 'fundus'].map(k => <option key={k} value={k}>{v[k]}</option>)}
-                </select>
-                {routePhoto(image.kind) === 'unavailable' && <p role="alert">{v.eye}</p>}
-                {image.kind === 'skin' && !experimentalSkin && <p role="status">
-                    {t.phaseImageDisabled} <Link to="/settings">{t.phaseExperimental}</Link>
-                </p>}
-                {image.kind === 'skin' && !cached.vision && <p role="status">
-                    <Link to="/resources#skin-model">{t.skinMissing}</Link>
-                </p>}
-                {image.kind === 'skin' && <label><input type="checkbox" checked={Boolean(image.save)}
-                    onChange={e => setImage({ ...image, save: e.target.checked })} /> {v.save}</label>}
-            </div>}
-            {image && <div className="attachment">
+            {preparing && !image && <p role="status">{v.checking}</p>}
+            {image && <div className="photo-preview">
                 <img src={image.url} alt={t.attachment} />
-                <span>{image.name}</span>
-                <button type="button" className="icon-button" disabled={saving || preparing} onClick={() => setImage(null)} aria-label={t.remove}><FiX /></button>
+                <div>
+                    {stage === 'disabled' ? <p>{t.skinBuildUnavailable}</p> :
+                        <p role="status">{v[stage]}</p>}
+                    {image.kind === 'fundus' && <label><input type="checkbox" checked={Boolean(image.confirmed)}
+                        onChange={e=>setImage({...image,confirmed:e.target.checked})}/> {v.retinaConsent}</label>}
+                    {image.kind === 'skin' &&
+                        <label><input type="checkbox" checked={Boolean(image.save)}
+                            onChange={e => setImage({ ...image, save: e.target.checked })} /> {v.save}</label>
+                    }
+                </div>
+                <button type="button" className="icon-button" disabled={saving}
+                    onClick={() => { generation.current++; controller.current?.abort(); setPreparing(false); setImage(null) }}
+                    aria-label={t.remove}><FiX /></button>
             </div>}
-            {image?.kind === 'skin' && experimentalSkin && <label className="attachment">
-                <input type="checkbox" checked={image.confirmed} disabled={saving || pending || preparing}
-                    onChange={(event) => setImage({ ...image, confirmed: event.target.checked })} />
-                {t.skinConfirm}
-            </label>}
+            {textOnlyAllowed && <button type="button" className="secondary"
+                onClick={async () => { if (await onSend(true)) setInfo({ selected: [] }) }}>
+                {v.textOnly}
+            </button>}
             <textarea ref={input} aria-label={t.input} placeholder={t.input} value={draft} readOnly={saving} rows={1}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
@@ -106,7 +143,7 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
                 }} />
             <div className="composer-tools">
                 <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={choose} />
-                <button type="button" className="attach-button" disabled={saving || preparing || pending} onClick={() => camera.current.click()}>{v.camera}</button>
+                <button type="button" className="attach-button" disabled={saving || preparing || pending} onClick={() => camera.current.click()}><FiCamera />{v.camera}</button>
                 <input ref={fileInput} type="file" disabled={saving} accept={imageTypes.join(',')} hidden onChange={choose} />
                 <button type="button" className="attach-button" disabled={saving || preparing || pending} onClick={() => fileInput.current?.click()}><FiImage />{t.attach}</button>
                 {pending

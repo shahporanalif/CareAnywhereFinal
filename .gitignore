@@ -17,3 +17,8 @@ frontEnd/react/public/knowledge/*
 tools/modelConversion/.venv/
 tools/modelConversion/work/
 tools/modelConversion/__pycache__/
+
+/data/sources/private_guides/
+/data/local-search/
+/data/sources/open_guides/
+/data/private-review/

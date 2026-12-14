@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { FiBookOpen, FiInfo, FiMessageCircle, FiPlus, FiSearch, FiSettings, FiUser } from 'react-icons/fi'
+import { libraryCopy } from '../../utils/libraryCopy'
+import { FiMapPin, FiBookOpen, FiInfo, FiMessageCircle, FiPlus, FiSearch, FiSettings, FiUser } from 'react-icons/fi'
 import { Link, NavLink } from 'react-router'
 import { useWorkspace } from '../../contexts/Workspace'
 
 export default function Sidebar({ onNavigate }) {
     const [query, setQuery] = useState('')
-    const { chats, t } = useWorkspace()
+    const { chats, t, language } = useWorkspace()
     const filter = query.trim().toLocaleLowerCase()
     const results = chats.filter(({ title, messages }) => [title, ...messages.map(({ text }) => text)].some((value) => value.toLocaleLowerCase().includes(filter)))
 
@@ -14,6 +15,7 @@ export default function Sidebar({ onNavigate }) {
             <Link to="/" onClick={onNavigate} className="new-chat"><FiPlus />{t.newChat}</Link>
             <nav className="sidebar-resources" aria-label={t.resources}>
                 <NavLink to="/resources" onClick={onNavigate}><FiBookOpen /><span>{t.resources}</span></NavLink>
+                <Link to="/resources#nearby" onClick={onNavigate}><FiMapPin /><span>{libraryCopy[language].tabs[3]}</span></Link>
             </nav>
             <label className="search"><FiSearch /><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} aria-label={t.search} /></label>
             <nav className="history" aria-label={t.history}>

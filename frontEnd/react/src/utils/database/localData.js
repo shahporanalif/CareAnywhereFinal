@@ -123,7 +123,7 @@ export async function deleteMedicalData() {
     const tables = [...chatTables, database.medicalChunks, database.medicalEmbeddings, database.syncQueue]
     await database.transaction('rw', ...tables, database.settings, async () => {
         for (const table of tables) await table.where('scopeId').equals(localScope).delete()
-        await database.settings.bulkDelete(['knowledgeActive', 'knowledgeDraft'])
+        await database.settings.bulkDelete(['knowledgeActive', 'knowledgeDraft', 'knowledgeActive:tri', 'knowledgeDraft:tri'])
         await database.settings.put({ key: 'legacyChatsImported', value: true })
     })
     globalThis.localStorage?.removeItem(legacyKey)

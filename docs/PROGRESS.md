@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-14 — PDF care and outcomes
+
+The local answer endpoint checks topic-specific passage anchors in indexed editions. The UI maps matching IDs to bilingual educational summaries with page citations for eczema, acne, scabies, psoriasis, glaucoma, cataract, diabetic retinopathy, headache and migraine. Missing sections disclose insufficient evidence. Acne has care only. No personal medication or dosage generation. Historical Gale entries remain background only. Generic ranking excludes the eye guide bibliography and annexes and the skin handbook treatment tables.
+
+## 2026-12-14 — Desktop chat, photo routing and dictation
+
+From frontEnd/react run `npm.cmd run build:desktop` for experimental localhost photo analysis. Restart preview and apply any pending app update. Normal release builds keep experimental analysis disabled.
+
+Photo routing loads before skin inference. Independent questions survive rejected photos. External eye photos cannot establish a diagnosis. Confirmed retinal images support opt-in research comparison only. Updated bilingual symptom follow-ups and restricted Qwen evidence selection to valid citation combinations.
+
+Choose the spoken language and press Speak, then Stop. Review the draft before sending. Chrome QA with a synthetic English recording passed. Skin, router and five retina ONNX models returned finite outputs on synthetic inputs. These checks do not measure clinical accuracy or verify a physical microphone. Frontend (72), backend (6), live Qwen tests and lint passed.
+
 ## Prompt 01
 
 - Created the root project rules, documentation, and requested frontend structure.
@@ -117,3 +129,91 @@ Reproduced the pinned FP32 ONNX graph from matching local weights in tools/model
 ## Discoverable skin opt-in
 
 Shared SkinSwitch now appears first in Settings and beside the local ONNX installer. Both use the same workspace preference. Release gates remain unchanged. Verified both switches rendered enabled for interaction in isolated Chrome on localhost port 5173. Lint, tests and production PWA build passed.
+
+## Automatic photo routing (local research)
+
+The composer accepts a camera or gallery image, checks quality, then runs a separate quantized CLIP ViT-B/32 router in the local ONNX worker. The opt-in setup button loads only checksum-verified graphs from the loopback development server. Both are cached under the vision cache for offline inference and shared removal. The original clinical skin classifier only receives accepted skin images. No eye disease model is installed. Photo routing is a fallible zero-shot comparison. The 0.20 cosine floor and 0.015 margin are engineering heuristics without clinical validation. They must not be interpreted as diagnostic thresholds. Eye, other and ambiguous images never trigger skin RAG. Skin results use the highest accepted label and a matching PDF symptom sentence with original citations. Optional text informs Qwen selection. Clinical claims remain extractive.
+
+Reproduction: use Xenova/clip-vit-base-patch32 (MIT), revision 6b7c523703ae26e39be4b03774966f8571c7f523. Save onnx/vision_model_quantized.onnx as tools/modelConversion/work/clip/vision-verified.onnx. SHA-256 in src/utils/vision/routerCache.js. For regenerating checked-in text vectors, put tokenizer.json and onnx/text_model_quantized.onnx (renamed text-verified.onnx) in the same directory. In frontEnd/react run ../../tools/modelConversion/.venv/Scripts/python.exe scripts/clip-prompts.py and node scripts/clip-prototypes.js. Only the vision encoder and verified skin graph are required at runtime. No patient images leave the device. The loopback installer is dev-only. Release builds keep the research gate off.
+
+Isolated Chrome with a 390px iframe successfully installed both local graphs and rejected a generated checkerboard. Prompt-vector unit cases test score handling, not real image accuracy. No clinical image evaluation or live end-to-end patient PDF/Qwen test performed.
+
+## Mixed image and question submission
+
+Allow mixed messages through to the local photo handler even when the image is unsupported or the book is unavailable. Preserve structured emergency overrides and explicitly offer text-only submission when retrieval is ready. Never silently substitute unrelated excerpts. Chrome isolated-profile check verified a synthetic photo with text submitted and returned the setup notice. Lint, 44 tests and PWA build passed. Real clinical input and live PDF/Qwen were not tested.
+
+## Blank development page
+
+Reproduced an empty Vite transform for Assistant.jsx despite the complete source on disk. Enabled awaitWriteFinish to avoid serving partial editor writes. Verified that the live server returns the default export again and Chrome renders /resources#skin-model.
+
+## Conversational clarification and Send
+
+Text no longer depends on E5 or PDF readiness. A compact setup link replaces the setup panel. Duration, discomfort and history can be entered in chat. A pending clarification joins the next message to the original query, including for retrieval. Ask at most two clarification questions before abstaining on unresolved input. Qwen chooses among bounded prompts when available. Otherwise use a localized question. Existing emergency checks run first. Isolated Chrome verified Send and Enter without installed models. Lint, 46 tests and PWA build passed. Live Qwen with a real book remains unverified.
+
+
+## Multilingual RAG experiment
+
+Added opt-in triBne INT8, separate resumable indexing, language-aware evidence selection and offline Chrome coverage. Original E5 retained after raw benchmark regression. See [setup, measurements and limitations](MULTILINGUAL_RAG.md). 53 tests passed. Live Qwen generation and clinical validation remain unverified.
+
+## Web statistics
+Offline resources #statistics and text chat use a bundled Bangladesh GHO snapshot and six processed MIMIC-IV Demo 2.2 counts (PhysioNet, ODbL 1.0). Source links are optional. No patient data or SQLite is served. Try "WHO Bangladesh life expectancy 2023" or "MIMIC demo patient count". This deterministic lookup runs after emergency checks and before model setup. A missing year selects the latest available year. All matching strata are shown. No model training or clinical use of demo records.
+
+After a BGD sync or demo refresh run node tools/data/export_web.mjs from the repository root, then npm run build in frontEnd/react and apply the PWA update. The exporter verifies the local manifests first. The bundled snapshot is static between builds. 55 tests passed. Confirmed both sections in headless Chrome on localhost.
+
+## Reference retrieval and isolated experiments
+See [reference and research setup](REFERENCE_RESEARCH.md). Added WHO PDF choices, multilingual topic queries, citation checks, local retinal comparison and a retrospective ICU experiment. No remote patient requests. Retained the E5 profiles, Qwen and skin ViT. No authorized Merck files present.
+
+## Empty index handling
+When the active profile has no book, text chat supports five basic definition lookups from a small attributed local WHO excerpt index. Rebuild with node tools/data/quickIndex.mjs from the two hash-checked source PDFs. This fallback uses no LLM. Detailed questions link to the full indexing workflow. Added screenshot regression coverage for Ekzima ki? after the mole question.
+
+## Automatic on-device backend
+The localhost app now starts triBne and the 1.5B Qwen Q4_K_M runtime automatically. No model or PDF setup is needed in a new profile. Both local WHO volumes are indexed together. See docs/LOCAL_AI.md. Web UI controls for selecting, installing and importing resources were retired. Existing browser data is retained. Checked live responses, frontend tests and separate backend tests.
+
+## Simplified frontend
+Replaced the Resources list with a localized Health library split into Guides, Statistics and Research. Demo and retinal experiments open on demand. Removed the research shortcut from the composer, separated photo actions from send, and kept the local AI status in the header. Existing browser conversations are unchanged. Checked home, settings and all three library routes in fresh Chrome at 390px. No model picker, model installation or book setup controls rendered. 60 frontend and 4 backend tests passed. Verified the ONNX graphs with technical inputs.
+Launcher checks the local CareAnywhere title and status endpoint before starting preview. Repeated launches reuse the same server. Verified with --no-open on port 5173.
+
+## 2026-12-14 — Local WHO library expansion
+
+Added WHO–ICRC Basic Emergency Care (2018), PEN (2020) and mhGAP (2023). The five pinned PDFs produced 4,453 local triBne vectors of dimension 384. Updated library labels, topic aliases, ranking and extraction filters. See backEnd/node/README.md for restoration and offline verification.
+
+Verified five file hashes and page counts, 60 frontend tests, four backend tests, lint, production preview, 10 offline retrieval cases and live Qwen selection. The live API selected PEN page 26 for Diabetes, emergency care page 133 for উচ্চ রক্তচাপ and mhGAP page 117 for mrigi. It abstained on mrigi ki? where a definition was sought. Source quotes remain English. Retrieval tests check provenance and are not clinical validation. No greeting or clarification changes.
+
+## 2026-12-14 — Chat clarification and cached preview
+
+Added local greeting, missing pain location and bilingual headache onset prompts before search. Follow-ups use pending context and emergency checks precede retrieval. These are deterministic prompts. The urgent headache warning follows https://www.nhs.uk/symptoms/headaches/. Pending PWA updates are also available at the empty composer. Previous releases expose Apply app update in Health library. Existing history is preserved. Verified 63 frontend tests, 4 backend tests, lint and build.
+
+## 2026-12-14 — User PDF and open references
+
+Added the private Gale A–B volume (623 content pages, 7,008 chunks) plus 1,490 chunks from selected pages of two OpenStax books and the Steiner et al. headache guide. The local service reports 9 documents and 12,951 vectors. Added document-aware citation validation, optional file verification, library labels, a historical reference warning, and explicit Medical_book.pdf search. Personal and public PDF caches remain separate. See backEnd/node/README.md.
+
+Verified lint, production build, 63 frontend tests, 4 backend tests, 10 WHO searches and 10 additional retrieval checks including original-page quote matching. Live Qwen selected the personal volume on pages 634 and 103. Technical retrieval verification only. Older reference text may be outdated.
+
+## 2026-12-14 — Local first aid and evidence selection
+
+Added bilingual first-aid prompts for headache and cuts, location clarification for injuries and immediate local alerts for selected chest, bleeding and headache phrases. Fixed guidance links in immediateCare.js point to NHS headache, cut, heart attack and adult paracetamol information. The text is bundled offline. No medication dose is generated. Alerts do not place a call. Keyword matching is incomplete, can over-trigger and is not clinically validated.
+
+The backend now offers up to five distinct eligible chunks to Qwen and displays up to two cited selections. An explicit personal-book prefix still limits retrieval. Verified the 9-document, 12,951-vector service, Albinism on PDF pages 103 and 105, 65 frontend tests, five backend tests, lint and production build. Kept the pinned definition fallback when Qwen returns an invalid selection or misses the verified definition.
+
+## 2026-12-14 — Chest follow-up regression
+
+Chest location replies and sudden onset after a chest symptom now trigger the local alert before retrieval. Tested English, Bangla and Banglish with pending clarification and the last user turn. The test verifies zero fetch calls on these paths. This is limited keyword coverage.
+
+## 2026-12-14 — Access and local review
+
+Added offline multilingual Whisper dictation, Bangladesh directory, local access counters, user-controlled encrypted review handoff and loopback retry queue. Added an offline reference subset, selected MeSH links, opt-in Merck registration, HMD aggregate loader and experimental location-matched weekly trend estimates. Added image warning prompts. See docs/access-features.md for scope, sources, privacy, prerequisites and evaluation gaps.
+
+Verified 71 frontend tests, 6 backend tests, lint, production build and Chrome offline speech model plus directory smoke test. Preview status returned 9 sources, 12,951 vectors and loaded Qwen. Actual regional dialect accuracy, clinical performance, mobile hardware, authenticated provider integration and access expansion remain unverified.
+
+## 2026-12-14 — Embedded nearby map
+
+Added a direct sidebar link, Leaflet 1.9.4, offline district boundaries, zoomable clusters, GPS marker, category filters, result popups and optional online street tiles. Verified lint, 71 frontend tests, production build and isolated Chrome smoke test including the map canvas, clusters, Dhaka search and popup without GPS. Live GPS and third-party tile availability were not tested.
+
+## Photo chat follow-up
+The active chat holds the last three unsaved previews in memory only. Persistent skin photo storage remains opt-in and unencrypted. Short photo questions including "ki eta" use the Skin ViT topic for retrieval. If no suitable passage is found, ask for more context. The indexed mentions of Lichen in differential lists do not establish a subtype or treatment. Desktop build and 73 frontend tests passed. Original user image unavailable for replay.
+
+## Skin ViT uncertainty
+The worker now reports when the top two logits are closer than the configured margin. Chat explains the skipped lookup and prompts for context without disclosing unverified labels. CPU reproduction used Sharp resizing, so exact browser results may vary. No threshold change.
+
+## Structured medical answers
+Local answers group care and outcomes under headings. The PDF footer groups citations by edition and page, retaining individual IDs and expandable evidence. Seasonal allergy symptom summaries use Gale PDF pages 126 and 130. Care and duration are attributed separately to https://www.nhs.uk/conditions/hay-fever/. Both English and Bengali example queries reached the live index. Unverified care is disclosed instead of generating a prescription. 73 frontend and 8 backend tests passed.

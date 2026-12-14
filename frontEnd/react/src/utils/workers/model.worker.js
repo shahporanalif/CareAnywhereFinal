@@ -16,8 +16,8 @@ self.onmessage = async ({ data: id }) => {
         if (id?.type === 'installSkin') {
             self.postMessage({ type: 'verifying' })
             await installSkinModel(id.file, report)
-        } else if (id === 'embedding') {
-            await downloadEmbedding(report)
+        } else if (id === 'embedding' || id?.type === 'embedding') {
+            await downloadEmbedding(report, id?.tri)
         } else if (id === 'verifyLanguage') {
             self.fetch = () => Promise.reject(new Error('Verification network disabled'))
             self.postMessage({ type: 'verifying' })

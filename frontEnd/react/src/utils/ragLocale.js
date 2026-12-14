@@ -1,7 +1,16 @@
 export const ragStrings = {
     en: {
+        greeting: 'Hi! What health question can I help with?',
+        headOnset: 'When did the headache start? Did it come on suddenly or gradually?',
+        headUrgent: 'If the headache started suddenly and is extremely painful, seek emergency care immediately. Call your local emergency number.',
+        embeddingChoice: 'Search model',
+        separateIndex: 'Switching reloads the app. Each model keeps its own PDF index. Install and import your book once for each model.',
+        chatHint: 'Tell me what you are noticing. I can ask a follow-up question.',
+        bookSetup: 'Set up E5 and a PDF for book answers',
+
         qwenReady: 'Qwen ready', qwenTesting: 'Checking Qwen…', qwenOff: 'Qwen unavailable',
         prompts: {
+            describe: 'What symptom or condition would you like to ask about?',
             onset: 'When did this start? Did it come on suddenly or gradually?',
             location: 'Where exactly do you feel it?',
             change: 'How has it changed since you first noticed it?',
@@ -39,8 +48,17 @@ export const ragStrings = {
         ragQwenPassed: 'Local inference verified: {init} ms to initialize, {ms} ms to generate {tokens} tokens.',
     },
     bn: {
+        greeting: 'হ্যালো! স্বাস্থ্য নিয়ে কী জানতে চান?',
+        headOnset: 'মাথাব্যথা কখন শুরু হয়েছে? হঠাৎ শুরু হয়েছে, নাকি ধীরে ধীরে বেড়েছে?',
+        headUrgent: 'মাথাব্যথা হঠাৎ শুরু হয়ে খুব তীব্র হলে এখনই জরুরি চিকিৎসা নিন। স্থানীয় জরুরি নম্বরে ফোন করুন।',
+        embeddingChoice: 'অনুসন্ধান মডেল',
+        separateIndex: 'মডেল বদলালে অ্যাপ পুনরায় খুলবে। প্রতিটি মডেলের সূচি আলাদা। একবার করে মডেল ইনস্টল ও বই ইমপোর্ট করুন।',
+        chatHint: 'আপনার সমস্যা লিখুন। দরকার হলে আমি আরও জানতে চাইব।',
+        bookSetup: 'বই থেকে উত্তর পেতে E5 ও PDF সেটআপ করুন',
+
         qwenReady: 'Qwen প্রস্তুত', qwenTesting: 'Qwen যাচাই চলছে…', qwenOff: 'Qwen প্রস্তুত নয়',
         prompts: {
+            describe: 'কোন উপসর্গ বা সমস্যা নিয়ে জানতে চান?',
             onset: 'কখন শুরু হয়েছে? হঠাৎ, নাকি ধীরে ধীরে?',
             location: 'ঠিক কোন জায়গায় সমস্যাটা অনুভব করছেন?',
             change: 'শুরু থেকে এখন পর্যন্ত কী পরিবর্তন হয়েছে?',

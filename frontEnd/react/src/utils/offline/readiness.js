@@ -16,8 +16,6 @@ export function imageEnabled(buildEnabled, optIn) {
     return buildEnabled === true && optIn === true
 }
 
-export function canSubmitOffline({ database, ready, text, urgent, imageReady }) {
-    return Boolean(database && (urgent || (ready && (text || imageReady))))
+export function canSubmitOffline({ database, text, imageReady }) {
+    return Boolean(database && (text?.trim() || imageReady))
 }
-
-

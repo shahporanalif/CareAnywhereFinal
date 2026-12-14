@@ -1,0 +1,90 @@
+{
+    "Primary care": {
+        "id": "S1",
+        "text": "Primary health care focuses on the prevention of illness and the maintenance of health of an individual.",
+        "title": "OpenStax, Rice University · Fundamentals of Nursing (2024) · CC BY-NC-SA 4.0",
+        "page": 128,
+        "documentHash": "3818e4964b45513119d676c06e5dc3e81cb4424ae8db53891bff2619773a1cb9",
+        "chunkId": "9781961584419-128-1"
+    },
+    "Gastritis": {
+        "id": "S1",
+        "text": "Gastritis Inflammation and redness of the lining of the stomach is called gastritis .",
+        "title": "OpenStax, Rice University · Medical-Surgical Nursing (2024) · CC BY-NC-SA 4.0",
+        "page": 801,
+        "documentHash": "b91956fbef2a405f3c31a2cf19481df9d6b404bddbeb567f2012035a32ff868a",
+        "chunkId": "9781961584402-801-1"
+    },
+    "Constipation": {
+        "id": "S1",
+        "text": "Pathophysiology Constipation can be caused by slowed peristalsis due to decreased activity, dehydration, lack of fiber, medications like opioids, depression, or surgical procedures in the abdominal area.",
+        "title": "OpenStax, Rice University · Medical-Surgical Nursing (2024) · CC BY-NC-SA 4.0",
+        "page": 804,
+        "documentHash": "b91956fbef2a405f3c31a2cf19481df9d6b404bddbeb567f2012035a32ff868a",
+        "chunkId": "9781961584402-804-8"
+    },
+    "Diarrhea": {
+        "id": "S1",
+        "text": "Diarrhea is caused by increased peristalsis causing the stool to move too quickly through the large intestines for water to be effectively reabsorbed, resulting in loose, watery stools.",
+        "title": "OpenStax, Rice University · Medical-Surgical Nursing (2024) · CC BY-NC-SA 4.0",
+        "page": 806,
+        "documentHash": "b91956fbef2a405f3c31a2cf19481df9d6b404bddbeb567f2012035a32ff868a",
+        "chunkId": "9781961584402-806-2"
+    },
+    "Migraine": {
+        "id": "S1",
+        "text": "But a migraine is actually a serious neurological disease characterized by a severe, throbbing pain or pulsing sensation that may affect one or both sides of the head.",
+        "title": "OpenStax, Rice University · Medical-Surgical Nursing (2024) · CC BY-NC-SA 4.0",
+        "page": 709,
+        "documentHash": "b91956fbef2a405f3c31a2cf19481df9d6b404bddbeb567f2012035a32ff868a",
+        "chunkId": "9781961584402-709-0"
+    },
+    "Hypertension": {
+        "id": "S1",
+        "text": "High blood pressure increases the risk for bleeding in and around the brain (such as stroke).",
+        "title": "WHO · WHO–ICRC Basic Emergency Care: approach to the acutely ill and injured (2018) · CC BY-NC-SA 3.0 IGO",
+        "page": 133,
+        "documentHash": "51e5000a8f268d67f28a8206e7b8a35ba7877bec0b45e28084970b074e00043e",
+        "chunkId": "9789241513081-133-1"
+    },
+    "Asthma": {
+        "id": "S1",
+        "text": "Asthma A condition causing mucus production and intermittent spasm in the bronchial airways, resulting in narrowing that causes wheezing.",
+        "title": "WHO · WHO–ICRC Basic Emergency Care: approach to the acutely ill and injured (2018) · CC BY-NC-SA 3.0 IGO",
+        "page": 211,
+        "documentHash": "51e5000a8f268d67f28a8206e7b8a35ba7877bec0b45e28084970b074e00043e",
+        "chunkId": "9789241513081-211-2"
+    },
+    "Burns": {
+        "id": "S1",
+        "text": "Burns from fires (flame burns) are the most common.",
+        "title": "WHO · WHO–ICRC Basic Emergency Care: approach to the acutely ill and injured (2018) · CC BY-NC-SA 3.0 IGO",
+        "page": 59,
+        "documentHash": "51e5000a8f268d67f28a8206e7b8a35ba7877bec0b45e28084970b074e00043e",
+        "chunkId": "9789241513081-59-6"
+    },
+    "Scabies": {
+        "id": "S1",
+        "title": "WHO · Integrated approach to management of skin-related neglected tropical diseases and common skin conditions · CC BY-NC-SA 3.0 IGO",
+        "page": 76,
+        "documentHash": "fb087ab48a7a437a17ae2ef5ba7f9c6d0d7168d066ef1780f85a24681763d9da",
+        "chunkId": "9789292800024-76-Scabies",
+        "text": "Scabies is a skin disease caused by a mite of about 0.4 mm in size (about the tip of a pen)."
+    },
+    "Stroke": {
+        "id": "S1",
+        "text": "Stroke Death of brain tissue due to ischaemia from either blood clot or haemorrhage.",
+        "title": "WHO · WHO–ICRC Basic Emergency Care: approach to the acutely ill and injured (2018) · CC BY-NC-SA 3.0 IGO",
+        "page": 220,
+        "documentHash": "51e5000a8f268d67f28a8206e7b8a35ba7877bec0b45e28084970b074e00043e",
+        "chunkId": "9789241513081-220-3"
+    },
+    "Appendicitis": {
+        "id": "S1",
+        "text": "Pathophysiology Appendicitis is most often caused by an obstruction within the appendiceal orifice.",
+        "title": "OpenStax, Rice University · Medical-Surgical Nursing (2024) · CC BY-NC-SA 4.0",
+        "page": 812,
+        "documentHash": "b91956fbef2a405f3c31a2cf19481df9d6b404bddbeb567f2012035a32ff868a",
+        "chunkId": "9781961584402-812-2"
+    }
+}

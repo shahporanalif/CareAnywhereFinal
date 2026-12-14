@@ -1,0 +1,22 @@
+[
+    {
+        "path": "config.json",
+        "bytes": 755,
+        "hash": "999d967c3f66547d923270d308e717e8e1aa3da3638b40c4d6dd9e9a5600fb6b"
+    },
+    {
+        "path": "tokenizer_config.json",
+        "bytes": 407,
+        "hash": "01e1659cd64f3dd1441a1eff8af32699fc755894080df1d6d1db4d72e500e49f"
+    },
+    {
+        "path": "tokenizer.json",
+        "bytes": 17082735,
+        "hash": "6040ba36e3e2f7b2fa6ae076b69d024a08666bea4c345105a32e542900fcc7e7"
+    },
+    {
+        "path": "onnx/model_quantized.onnx",
+        "bytes": 118122810,
+        "hash": "f181bd1d03e6547f13171f7182e3b471f53b9eb5133b025262d2108d2239b03f"
+    }
+]

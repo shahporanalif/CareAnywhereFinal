@@ -6,7 +6,7 @@ const treatment = /\b(?:administer|dosage|dose|prescrib\w*|contraindicat\w*|medi
 
 export function eligibleEvidence(sources) {
     return sources.filter((source) =>
-        /^S[1-4]$/.test(source.id) && Number.isInteger(source.page) && source.page > 0 &&
+        /^S[1-5]$/.test(source.id) && Number.isInteger(source.page) && source.page > 0 &&
         Boolean(source.title && source.chunkId && source.documentHash) &&
         /[.!?।]$/u.test(source.text) && !instructionLike.test(source.text) &&
         !treatment.test(source.text) && Boolean(validateLine(source.text + ' [' + source.id + ']', [source])))

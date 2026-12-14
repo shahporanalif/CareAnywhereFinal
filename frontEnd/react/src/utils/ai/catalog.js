@@ -1,16 +1,31 @@
 import { skinArtifact } from './skinArtifact.js'
 
+import triFiles from './triManifest.json' with { type: 'json' }
+
+export const legacyEmbedding = {
+        id: 'embedding', name: 'Xenova/multilingual-e5-small', revision: '761b726dd34fb83930e26aab4e9ac3899aa1fa78',
+        bytes: 135392016, format: 'ONNX · INT8',
+        url: 'https://huggingface.co/Xenova/multilingual-e5-small',
+    }
+export const triEmbedding = {
+    id: 'embedding', name: 'istiaqfuad/triBne-e5-small', revision: '53f0cfdcb02e61fdd581a436450ad5a33564745b',
+    bytes: triFiles.reduce((n, file) => n + file.bytes, 0), format: 'ONNX · INT8 · 128 tokens',
+    url: 'https://huggingface.co/istiaqfuad/triBne-e5-small',
+}
+export const profileKey = 'careanywhere-embedding-profile'
+function preference() {
+    try { return globalThis.localStorage?.getItem(profileKey) } catch { return null }
+}
+export const useTri = preference() === 'tri'
+export const selectedEmbedding = useTri ? triEmbedding : legacyEmbedding
+
 export const resources = [
     {
         id: 'vision', name: 'LaurianeMD/vit-skin-disease', revision: skinArtifact.revision,
         bytes: skinArtifact.bytes, format: 'ViT · ONNX FP32',
         url: 'https://huggingface.co/LaurianeMD/vit-skin-disease',
     },
-    {
-        id: 'embedding', name: 'Xenova/multilingual-e5-small', revision: '761b726dd34fb83930e26aab4e9ac3899aa1fa78',
-        bytes: 135392016, format: 'ONNX · INT8',
-        url: 'https://huggingface.co/Xenova/multilingual-e5-small',
-    },
+    selectedEmbedding,
     {
         id: 'language', name: 'mlc-ai/Qwen2.5-1.5B-Instruct-q4f16_1-MLC', revision: '9bd564b064631febf14deadcac492efb761d60c3',
         bytes: 881931140, format: 'MLC · WebGPU',
@@ -19,12 +34,18 @@ export const resources = [
     { id: 'knowledge', name: null, blocked: 'knowledgeBlocked' },
 ]
 
-export const embeddingFiles = [
+const legacyFiles = [
     { path: 'config.json', bytes: 658 },
     { path: 'onnx/model_quantized.onnx', bytes: 118308185, hash: 'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193' },
     { path: 'tokenizer.json', bytes: 17082730, hash: '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39' },
     { path: 'tokenizer_config.json', bytes: 443 },
 ]
+
+export function profile(tri = useTri) {
+    const resource = tri ? triEmbedding : legacyEmbedding
+    return { resource, files: tri ? triFiles : legacyFiles, cache: 'careanywhere-embedding-' + resource.revision }
+}
+export const embeddingFiles = profile().files
 
 export const qwenId = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC'
 export const qwenIntegrity = {
@@ -67,6 +88,7 @@ export const qwenShards = [
 ]
 
 export function modelFile(resource, path) {
+    if (resource.name === triEmbedding.name) return '/aiModels/tribne/' + path
     return resource.url + '/resolve/' + resource.revision + '/' + path
 }
 

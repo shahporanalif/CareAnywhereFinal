@@ -1,3 +1,5 @@
+import { useTri } from './catalog.js'
+
 export function openEmbeddingWorker(signal) {
     const worker = new Worker(new URL('../workers/embedding.worker.js', import.meta.url), { type: 'module' })
     let pending
@@ -27,7 +29,7 @@ export function openEmbeddingWorker(signal) {
             return new Promise((resolve, reject) => {
                 const id = crypto.randomUUID()
                 pending = { id, resolve, reject }
-                worker.postMessage({ id, type, data })
+                worker.postMessage({ id, type, data, tri: useTri })
             })
         },
         close,

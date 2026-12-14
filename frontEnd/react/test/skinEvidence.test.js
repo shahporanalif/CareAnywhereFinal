@@ -20,3 +20,11 @@ test('symptom retrieval requires a known label and matching text', () => {
     assert.equal(matchesSymptoms('ECZEMA signs and symptoms', 'Eczema'), true)
     assert.equal(matchesSymptoms('Eczematous rash', 'Eczema'), false)
 })
+
+test('mixed messages explain unavailable photos and selected emergencies take priority', async () => {
+    const options = { question: 'photo question', photoKind: '', locale: 'en' }
+    const missing = await answerWithImage(options, {}, false, false)
+    assert.match(missing.blocks[0].text, /not ready/)
+    const urgent = await answerWithImage({ ...options, selected: ['loss'] }, {}, false, false)
+    assert.match(urgent.blocks[0].text, /4\/4/)
+})

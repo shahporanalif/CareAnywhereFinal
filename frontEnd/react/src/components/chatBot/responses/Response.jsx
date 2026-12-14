@@ -1,3 +1,6 @@
+import { library } from '../../../utils/library.js'
+import { meshUrl } from '../../../utils/mesh.js'
+import { guidanceLinks } from '../../../utils/ai/immediateCare.js'
 import Markdown from 'react-markdown'
 import { FiAlertTriangle, FiBookOpen } from 'react-icons/fi'
 
@@ -26,7 +29,20 @@ export function CitationsResponse({ title, sources }) {
     </section>
 }
 
-export function WarningResponse({ text }) {
+function Mesh({topic}) {
+    const href=meshUrl(topic)
+    return href && <small><a href={href} target="_blank" rel="noreferrer" className="page-link">NLM MeSH · {topic}</a></small>
+}
+
+function Guidance({ keys }) {
+    return <small>{keys.map(key => guidanceLinks[key] && <a key={key} className="page-link"
+        href={guidanceLinks[key]} target="_blank" rel="noreferrer">NHS · {guidanceLinks[key].split('/').at(-2).replaceAll('-', ' ')}</a>)}</small>
+}
+
+export function WarningResponse({ text, urgent }) {
+    if (urgent) return <div role="alert" className="response-card" style={{border:'2px solid currentColor'}}>
+        <FiAlertTriangle aria-hidden="true" /> <strong>{text}</strong>
+    </div>
     return <p className="warning"><FiAlertTriangle aria-hidden="true" />{text}</p>
 }
 
@@ -42,20 +58,34 @@ export function FollowUpResponse({ title, questions, onSelect }) {
     </ul></section>
 }
 
-function CitedText({ text, ids }) {
-    return <p className="plain-text">{text} <small>{ids.map((id) => '[' + id + ']').join(' ')}</small></p>
+function CitedText({ text, ids, bullet }) {
+    return <p className={bullet?'plain-text answer-point':'plain-text answer-fact'}>{text} <small>{ids.map((id) => '[' + id + ']').join(' ')}</small></p>
 }
 
-function Source({ source, pageLabel, linkLabel, excerpts }) {
-    return <details className="response-card" open={excerpts || undefined}>
-        <summary>[{source.id}] {source.title} · {pageLabel} {source.page}</summary>
+export function PdfReferences({blocks}) {
+    const groups=new Map()
+    for (const block of blocks) {
+        if (block.type!=='source') continue
+        const key=JSON.stringify([block.source.documentHash,block.source.title,block.source.page])
+        if (!groups.has(key)) groups.set(key,[])
+        groups.get(key).push(block)
+    }
+    return Array.from(groups,([key,group])=><Source key={key} {...group[0]} group={group} />)
+}
+
+function Source({ source, pageLabel, linkLabel, excerpts, group=[{source}] }) {
+    const guide=library.find(g=>g.hash===source.documentHash)
+    const name=guide?.file?.endsWith('.pdf') ? guide.file.split('/').at(-1) : guide?.isbn ? 'WHO · '+(guide.isbn==='9789292800024'?'Skin handbook':guide.isbn==='9789240048959'?'Eye care':guide.title) : source.title
+    return <details className="pdf-note" open={excerpts || undefined}>
+        <summary>[{group.map(b=>b.source.id).join(', ')}] {name} · {pageLabel} {source.page}</summary>
+        <div>{source.title}</div>
         {source.heading && <strong>{source.heading}</strong>}
-        <blockquote aria-label={linkLabel}>{source.text}</blockquote>
+        {group.map(({source:item})=><p key={item.id} aria-label={linkLabel}>[{item.id}] {item.text}</p>)}
     </details>
 }
 
 const components = {
-    citedText: CitedText, source: Source,
+    mesh: Mesh, guidance: Guidance, citedText: CitedText, source: Source,
     text: TextResponse, markdown: MarkdownResponse, image: ImageResponse, table: TableResponse,
     card: CardResponse, citations: CitationsResponse, warning: WarningResponse,
     classification: ClassificationResponse, followUp: FollowUpResponse,
@@ -63,7 +93,13 @@ const components = {
 
 export default function Response({ block, onSelect }) {
     const Component = components[block.type]
-    return Component ? <Component {...block} onSelect={onSelect} /> : null
+    if (!Component) return null
+    if (block.subtle) return <div className="answer-topic"><strong>{block.section}</strong> <small>{block.text}</small></div>
+    const section=block.section
+    return <>
+        {section && <h3 className="answer-section">{section}</h3>}
+        <Component {...block} onSelect={onSelect} />
+    </>
 }
 
 

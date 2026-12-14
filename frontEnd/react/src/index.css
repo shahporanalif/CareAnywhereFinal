@@ -215,3 +215,87 @@ h1 { font-size: clamp(2rem, 4.8vw, 3.35rem); font-weight: 720; letter-spacing: -
 .vision-options input[type=text], .vision-feedback select { color: inherit; background: var(--card); border: 1px solid var(--border); padding: 6px; min-width: 0; max-width: 100%; }
 .vision-feedback[role=alert] { border-inline-start: 4px solid #da5322; font-weight: 700; }
 .composer-area { max-height: 70dvh; overflow-y: auto; }
+
+.photo-preview { display: flex; align-items: center; gap: 12px; padding: 8px; background: var(--card); font-size: .86rem; }
+.photo-preview img { width: 72px; height: 72px; object-fit: contain; border-radius: 10px; }
+.photo-preview > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.photo-preview small, .photo-preview summary { display: block; margin-top: 5px; color: var(--subtext); }
+.photo-preview summary { cursor: pointer; text-decoration: underline; }
+
+/* Health library and compact chat actions */
+.library { padding-top: 28px; }
+.library-back, .library-privacy, .library-tabs a { display: flex; align-items: center; gap: 8px; }
+.library-back { width: fit-content; margin-bottom: 20px; color: var(--main); font-size: .88rem; font-weight: 600; }
+.library > p { font-size: .92rem; line-height: 1.6; }
+.library-tabs { display: flex; gap: 4px; padding: 5px; border-radius: 14px; margin: 22px 0 16px; background: var(--soft); }
+.library-tabs a { flex: 1; justify-content: center; font-weight: 600; font-size: .9rem; min-height: 44px; border-radius: 10px; color: var(--subtext); }
+.library-tabs a[aria-current], .library-tabs a:hover { background: var(--card); color: var(--main); }
+.guide-list { display: grid; gap: 12px; }
+.guide { padding: 19px; display: grid; align-items: start; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+.guide:hover { border-color: var(--main); }
+.guide strong, .guide small { display: block; }
+.guide strong { margin-bottom: 5px; font-size: 1.05rem; }
+.guide small { margin-top: 10px; color: var(--main); }
+.guide [lang], .guide > svg { color: var(--subtext); font-size: .89rem; }
+.guide > svg { margin-top: 5px; }
+.library-privacy svg { flex-shrink: 0; }
+.library .settings-card { min-width: 0; margin-top: 14px; overflow-wrap: anywhere; }
+.library .settings-card > summary { width: 100%; font-weight: 650; }
+.library details[open] > summary { margin-bottom: 14px; }
+.library details p { margin-top: 8px; }
+.library #retina { padding: 0; border: 0; }
+.library input, .library select { min-width: 0; max-width: 100%; }
+.library #statistics label { display: grid; grid-template-columns: minmax(0, 1fr); font-size: .9rem; }
+.library #statistics select { width: 100%; min-height: 42px; text-overflow: ellipsis; }
+.library #statistics [aria-live] { padding: 10px 14px; background: var(--soft); border-radius: 10px; }
+.library #statistics [aria-live] p { color: var(--text); line-height: 1.9; }
+.library .page-link { margin-top: 4px; font-size: .84rem; }
+.composer-tools { justify-content: flex-start; gap: 8px; }
+.composer-tools .send { margin-left: auto; }
+.composer-tools .attach-button { min-height: 42px; }
+@media (max-width: 560px) {
+    .library { padding: 20px 14px; }
+    .library-tabs a { flex-direction: column; font-size: .8rem; padding: 8px 0; gap: 3px; }
+    .guide { padding: 14px; gap: 10px; }
+    .guide > .suggestion-icon { display: none; }
+    .guide { grid-template-columns: minmax(0, 1fr) auto; }
+    .composer-tools { gap: 2px; }
+    .composer-tools .attach-button { padding: 5px; gap: 4px; }
+}
+
+.care-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0; }
+.care-tools { font-size:.9rem; overflow-wrap:anywhere; }
+.care-tools details { margin-block:8px; }
+.care-tools summary { color:var(--main); cursor:pointer; font-weight:600; }
+.care-tools label { display:grid; gap:6px; margin-block:10px; }
+.care-tools textarea, .care-tools input, .care-actions select { min-width:0; max-width:100%; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px; }
+.care-tools textarea { width:100%; resize:vertical; }
+.care-tools li, .care-tools article { padding-block:12px; border-bottom:1px solid var(--border); }
+.care-tools h2 { font-size:1.2rem; font-weight:700; }
+.care-tools p { margin-block:8px; }
+.care-actions .secondary { min-height:38px; font-size:.85rem; }
+.care-actions button { display:inline-flex; align-items:center; gap:5px; }
+@media(max-width:520px) { .library-tabs { display:grid; grid-template-columns:repeat(2,1fr); } }
+
+.facility-map { margin:14px 0; }
+.care-map.leaflet-container { height:clamp(320px,48vh,500px); width:100%; isolation:isolate; border:1px solid var(--border); border-radius:16px; background:#c5e0e7; color:#12362c; }
+.care-map .care-cluster { display:grid; place-items:center; border-radius:50%; background:#095f52; color:white; border:2px solid white; box-shadow:0 1px 5px #133e4244; font-size:12px; font-weight:700; }
+.care-map .leaflet-popup-content { font-size:14px; }
+.care-map .leaflet-control-zoom a { color:#16463e; }
+.facility-map .care-actions { margin-top:10px; gap:12px; }
+.facility-map i { display:inline-block; width:10px; height:10px; border-radius:50%; }
+.care-tools .facility-map label {display:flex;align-items:center;gap:8px}
+.care-tools .facility-map label input { width:auto; }
+
+.message.assistant { line-height: 1.65; min-width: 0; }
+.answer-topic { margin: .5rem 0; }
+.answer-topic strong { display:block; font-size:1.1rem; }
+.answer-topic small, .pdf-footer { color:var(--subtext); }
+.message .answer-section { font-size:1rem; margin:1rem 0 .2rem; font-weight:700; }
+.message .answer-fact { margin:.45rem 0; }
+.answer-point { display:list-item; margin:.35rem 0 .35rem 1.3rem; list-style:disc; }
+.answer-point::marker, .answer-fact small, .answer-point small { color:var(--main); }
+.pdf-footer { margin-top:1rem; padding-top:.65rem; border-top:1px solid var(--border); font-size:.8rem; line-height:1.5; }
+.pdf-footer strong { display:flex; align-items:center; gap:.4rem; margin-bottom:.25rem; }
+.pdf-note summary { padding:.3rem 0; color:var(--main); cursor:pointer; }
+.pdf-note p { margin:.4rem 0; color:var(--text); }

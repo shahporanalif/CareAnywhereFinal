@@ -1,4 +1,5 @@
-import { symptomQuery } from './skinEvidence.js'
+import { immediateCare } from './immediateCare.js'
+import { referenceTopic } from './referenceTopics.js'
 import { routePhoto } from '../vision/runtime.js'
 import { assess } from '../vision/urgency/index.js'
 import { copy } from '../vision/copy.js'
@@ -6,7 +7,8 @@ import { getKnowledge, embeddingRevision } from '../database/knowledgeData.js'
 import { activeBook } from '../offline/readiness.js'
 import { strings } from '../locale.js'
 import { answerQuestion } from './answerQuestion.js'
-import { classifySkin } from './skinClient.js'
+import { researchCopy } from '../researchCopy.js'
+import { classifySkin, compareRetina } from './skinClient.js'
 import { languageFor } from './retrieval.js'
 
 function notice(blocks) {
@@ -14,13 +16,38 @@ function notice(blocks) {
 }
 
 export async function answerWithImage(options, image, confirmed, enabled = false) {
-    const v = copy[options.locale ?? 'en']
-    const check = assess({ text: options.question, image }, options.locale)
-    if (check.level >= 3) return notice([{ type: 'warning', text: v.title + ' · ' + check.level + '/4 — ' + check.message }])
-    if (!image && options.expectsPhoto) return notice([{ type: 'warning', text: v.removed }])
-    if (!image) return answerQuestion(options)
-    if (routePhoto(options.photoKind ?? 'skin') !== 'skin') return notice([{ type: 'warning', text: v.eye }])
-    const t = strings[languageFor(options.question, options.locale)]
+    const language = languageFor(options.question || '', options.locale ?? 'en')
+    const v = copy[language]
+    const emergency = immediateCare(options.question || '', options.pending, language, true, options.history)
+    if (emergency) return emergency
+    const check = assess({ text: options.question, image, selected: options.selected }, language)
+    if (check.level >= 3) return notice([{ type: 'warning', urgent:true, text: copy[language].title + ' · ' + check.level + '/4 — ' + check.message }])
+    const independent = options.useBackend && options.question?.trim() &&
+        !/^(?:photo|image|what is this|what is it|what disease is this|(?:eta|eita|aita) (?:ki|ki rog|ki hoise)|ki (?:eta|eita|aita|rog|hoise)|(?:এটা|এইটা) (?:কি|কী|কী রোগ|কি রোগ)|(?:কি|কী) (?:এটা|এইটা|রোগ))[?.!। ]*$/iu.test(options.question.trim().replace(/\s+/g,' '))
+    async function withText(blocks) {
+        if (!independent) return notice(blocks)
+        const answer=await answerQuestion({...options,allowQuickReference:true})
+        return {...answer,blocks:[...blocks,{type:'text',text:v.separate},...answer.blocks]}
+    }
+    if (!image && options.expectsPhoto) return withText([{ type:'warning',text:v.removed }])
+    if (!image) return answerQuestion({ ...options, allowQuickReference:true })
+    if (options.photoKind === '') return withText([{ type: 'warning', text: v.needsSetup }])
+    if (['other', 'unknown'].includes(options.photoKind)) return withText([{ type: 'warning', text: v.rejected }])
+    if (options.photoKind==='fundus') {
+        const research=researchCopy[language]
+        if (!confirmed || !enabled) return withText([{type:'warning',text:v.retinaConsent}])
+        try {
+            options.status?.('skinAnalyzing')
+            const {mean,spread}=await compareRetina(image,options.signal)
+            return withText([{type:'warning',text:research.detail},
+                {type:'text',text:research.result+' · '+mean.toFixed(4)+' / '+spread.toFixed(4)}])
+        } catch {
+            options.signal?.throwIfAborted()
+            return withText([{type:'warning',text:research.failed}])
+        }
+    }
+    if (routePhoto(options.photoKind ?? 'skin') !== 'skin') return withText([{ type: 'warning', text: v.eye }])
+    const t = strings[language]
     const blocks = []
     let candidates = []
     let vision
@@ -28,8 +55,6 @@ export async function answerWithImage(options, image, confirmed, enabled = false
 
     if (!enabled) {
         warn(t.phaseImageDisabled)
-    } else if (!options.embeddingReady || !activeBook(await getKnowledge(), import.meta.env?.VITE_CAREANYWHERE_QA === 'true', embeddingRevision)) {
-        warn(options.embeddingReady ? t.knowledgeMissing : t.embedMissing)
     } else if (!confirmed) {
         warn(t.skinNotConfirmed)
     } else {
@@ -38,18 +63,13 @@ export async function answerWithImage(options, image, confirmed, enabled = false
             const result = await classifySkin(image, options.signal)
             const { uncertain, labels } = result
             vision = { initMs: result.initMs, inferenceMs: result.inferenceMs, provider: result.provider }
-            const timing = t.skinTiming.replace('{provider}', result.provider === 'webgpu' ? 'WebGPU' : result.gpuFallback ? t.skinWasmFallback : 'WASM')
-                .replace('{init}', Math.round(result.initMs)).replace('{run}', Math.round(result.inferenceMs))
-            blocks.push({ type: 'text', text: timing })
-            blocks.push({ type: 'text', text: v.score + ' ' + result.score.toFixed(3) + ' · ' + v.entropy + ' ' + result.entropy.toFixed(3) })
             if (uncertain) {
-                warn(t.skinUncertain)
+                warn('Skin ViT · ' + (result.closeScores ? v.closeScores : t.skinUncertain))
+                blocks.push({type:'text',text:v.askSkin})
             } else {
-                candidates = labels
-                warn(t.skinLimits)
+                candidates = labels.slice(0, 1)
                 blocks.push({
-                    type: 'classification', title: t.skinTitle,
-                    results: candidates.map((label, index) => ({ label, value: index + 1 })),
+                    type: 'text', text: 'Skin ViT · ' + v.suggestion + ' — ' + candidates[0],
                 })
             }
         } catch (error) {
@@ -58,19 +78,25 @@ export async function answerWithImage(options, image, confirmed, enabled = false
         }
     }
 
-    warn(v.title + ' · ' + check.level + '/4 — ' + check.message)
+    if (candidates.length) warn(t.skinLimits)
     const topic = candidates[0]
-    const query = symptomQuery(topic)
+    const query = topic && referenceTopic(topic) ? topic : null
+    const photoCare=/^(?:treatment|outcome|treatment and outcome|how to treat this|what is the treatment|ki korbo|chikitsa ki|চিকিৎসা কী|কি করবো|কী করব)[?.!। ]*$/iu.test(options.question?.trim() || '')
+    if (independent && !photoCare) return withText(blocks)
     if (!query) {
-        blocks.push({ type: 'text', text: t.skinAsk })
-        return notice(blocks)
+        if (!blocks.length) warn(t.skinUncertain)
+        return withText(blocks)
     }
 
-    blocks.push({ type: 'text', text: t.skinEvidence + ' ' + topic })
+    if (!options.useBackend && (!options.embeddingReady || !activeBook(await getKnowledge(), import.meta.env?.VITE_CAREANYWHERE_QA === 'true', embeddingRevision))) {
+        warn(options.embeddingReady ? t.knowledgeMissing : t.embedMissing)
+        return notice(blocks)
+    }
+    blocks.push({ type: 'text', text: v.book })
     options.status('ragSearching')
     try {
         const answer = await answerQuestion({
-            ...options, question: query, skinTopic: topic, history: [],
+            ...options, locale: language, question: query, symptomContext: options.question, skinTopic: topic, history: [],
             publish: (value) => options.publish({ ...value, blocks: [...blocks, ...value.blocks] }),
         })
         return { ...answer, timing: { ...answer.timing, vision }, blocks: [...blocks, ...answer.blocks] }

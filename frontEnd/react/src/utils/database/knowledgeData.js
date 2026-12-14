@@ -1,11 +1,11 @@
 import { fixtureBook } from '../offline/readiness.js'
 import { database, localScope } from './localData.js'
-import { resources } from '../ai/catalog.js'
+import { resources, useTri } from '../ai/catalog.js'
 import { indexVersion } from '../ai/knowledgeText.js'
 
 export const embeddingRevision = resources.find(({ id }) => id === 'embedding').revision
-const activeKey = 'knowledgeActive'
-const draftKey = 'knowledgeDraft'
+const activeKey = useTri ? 'knowledgeActive:tri' : 'knowledgeActive'
+const draftKey = useTri ? 'knowledgeDraft:tri' : 'knowledgeDraft'
 
 export function getKnowledge() {
     return database.settings.get(activeKey).then((record) => record?.value ?? null)

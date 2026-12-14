@@ -1,0 +1,26 @@
+export const researchCopy = {
+    en: {
+        guides: 'WHO references · Choose one to index. This replaces the active book for this embedding profile.',
+        consent: 'Replace the active book with this WHO publication for non-commercial use?',
+        icu: 'Retrospective ICU mortality experiment · XGBoost',
+        caveat: 'First ICU stays. Uses final length of stay and last unit. Training overlap is possible. No prospective validation or individual predictions.',
+        eye: 'Retinal image research · APTOS',
+        confirm: 'I have an authorized retinal fundus photograph. No selfies or external eye photos.',
+        detail: 'Experimental five-model comparison only. No diagnosis, grading or referral. The models load automatically from this computer.',
+        run: 'Run offline comparison', wait: 'Checking models and image…',
+        failed: 'Comparison unavailable. Check local model files and use a clear retinal fundus photo.',
+        result: 'Raw model mean / fold standard deviation (not a probability)',
+    },
+    bn: {
+        guides: 'WHO প্রকাশনা · একটি বেছে নিন। এই মডেলের সক্রিয় বইটি বদলে যাবে।',
+        consent: 'অবাণিজ্যিক ব্যবহারের জন্য সক্রিয় বইটি বদলে এই WHO প্রকাশনা যুক্ত করবেন?',
+        icu: 'পুরোনো ICU তথ্য নিয়ে মৃত্যুহারের গবেষণা · XGBoost',
+        caveat: 'প্রথম ICU ভর্তির মোট সময় ও শেষ ইউনিট ব্যবহৃত হয়েছে। একই তথ্য প্রশিক্ষণেও থাকতে পারে। ভবিষ্যৎ বা ব্যক্তিগত ঝুঁকি যাচাই করা হয়নি।',
+        eye: 'রেটিনার ছবি নিয়ে গবেষণা · APTOS',
+        confirm: 'এটি অনুমোদিত রেটিনার ফান্ডাস ছবি। সেলফি বা চোখের বাইরের ছবি নয়।',
+        detail: 'পাঁচটি মডেলের পরীক্ষামূলক তুলনা। রোগ নির্ণয় বা চিকিৎসার সিদ্ধান্ত দেওয়া হয় না। মডেল এই কম্পিউটার থেকে স্বয়ংক্রিয়ভাবে চালু হয়।',
+        run: 'অফলাইন তুলনা চালান', wait: 'মডেল ও ছবি যাচাই চলছে…',
+        failed: 'তুলনা করা যায়নি। মডেল ফাইল ও রেটিনার ছবির মান যাচাই করুন।',
+        result: 'মডেলের গড় স্কোর / প্রমিত বিচ্যুতি (সম্ভাবনা নয়)',
+    },
+}

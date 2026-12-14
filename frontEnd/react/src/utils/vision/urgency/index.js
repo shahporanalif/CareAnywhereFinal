@@ -26,7 +26,7 @@ const messages = {
 export function assess({ text = '', selected = [], duration, history, pain, image, uncertain, general }, lang = 'en') {
     const reasons = new Set(selected.filter(key => Object.hasOwn(flags, key)))
     if (urgentQuestion(text) || /shash koshto/i.test(text)) reasons.add('breathing')
-    if (/sudden(?:ly)? (?:vision loss|lost (?:my )?(?:sight|vision)|cannot see|can't see)|হঠাৎ.*(?:দেখতে পাচ্ছি না|দৃষ্টি হার)|hothat dekhte pacchi na/i.test(text)) reasons.add('loss')
+    if (/sudden(?:ly)? (?:vision loss|lost (?:my )?(?:sight|vision)|cannot see|can't see)|হঠাৎ.*(?:দেখতে পাচ্ছি না|দৃষ্টি হার)|(?:hothat|hotat) dekhte (?:pacchi|pachchi) na/i.test(text)) reasons.add('loss')
     if (/severe eye pain|চোখে তীব্র ব্যথা/i.test(text) && /vision|sight|দৃষ্টি|ঝাপসা/i.test(text)) reasons.add('severe')
     if (/hot|গরম/i.test(text) && /swollen|ফোলা/i.test(text) && /skin|ত্বক/i.test(text)) {
         if (/chills|confusion|কাঁপুনি|বিভ্রান্তি/i.test(text)) reasons.add('infection')
@@ -36,7 +36,7 @@ export function assess({ text = '', selected = [], duration, history, pain, imag
     if (/(bleach|chemical).*eye|eye.*(bleach|chemical)|চোখে.*(?:রাসায়নিক|এসিড)/i.test(text)) reasons.add('chemical')
     if (/eye injury.*(?:vision|sight)|চোখে আঘাত.*দৃষ্টি/i.test(text)) reasons.add('injury')
     if (/(rash|redness|র‍্যাশ|লালচে)/i.test(text) && /(spread|ছড়)/i.test(text) && /(fever|blister|peeling|জ্বর|ফোসকা)/i.test(text)) reasons.add('rash')
-    if (/eye pain|blurred vision|double vision|চোখে ব্যথা|ঝাপসা|chokhe betha/i.test(text)) reasons.add('vision')
+    if (/eye pain|blurred vision|double vision|চোখে ব্যথা|ঝাপসা|chokhe (?:betha|byatha|batha)/i.test(text)) reasons.add('vision')
     const base = general && !(text.trim() || duration || history || pain || image || uncertain) ? 1 : 2
     const level = Math.max(base, ...Array.from(reasons, key => flags[key][0]))
     const why = Array.from(reasons, key => flags[key][lang === 'bn' ? 2 : 1])

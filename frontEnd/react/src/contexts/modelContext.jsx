@@ -5,7 +5,7 @@ import { liveQuery } from 'dexie'
 import { activeBook } from '../utils/offline/readiness'
 import { embeddingRevision, getKnowledge } from '../utils/database/knowledgeData'
 import { database } from '../utils/database/localData'
-import { resources } from '../utils/ai/catalog'
+import { resources, useTri } from '../utils/ai/catalog'
 import { embeddingCache, missingEmbeddingBytes } from '../utils/ai/embeddingCache'
 import { checkDownload, storageEstimate } from '../utils/ai/transfer'
 import { hasLanguageModel, languageCompatibility } from '../utils/ai/webllmCache'
@@ -124,7 +124,7 @@ export function ModelProvider({ children }) {
             if (reason) throw reason
             if (controller.signal.aborted) throw 'cancelled'
 
-            await runWorker(id === 'vision' ? { type: 'installSkin', file } : id, controller.signal, (job) => setJob(id, job))
+            await runWorker(id === 'vision' ? { type: 'installSkin', file } : id === 'embedding' ? { type: id, tri: useTri } : id, controller.signal, (job) => setJob(id, job))
             await database.modelMetadata.put({ id, revision: model.revision, verifiedAt: Date.now() })
             if (id === 'language') setGpuStatus('unchecked')
             if (id === 'embedding') setEmbeddingStatus('unchecked')

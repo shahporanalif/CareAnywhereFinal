@@ -1,0 +1,7 @@
+# Source permissions and access
+
+- [Merck Manuals Professional](https://www.merckmanuals.com/professional) is a reference destination. Public viewing does not establish permission for copying, indexing or redistribution. Only use documents covered by your permission. Retain the actual authorization separately. The sidecar records your declaration and binds it to a checksum.
+- [PhysioNet MIMIC-IV access](https://physionet.org/content/mimiciv/3.1/) requires satisfying the provider's credentialing, training and agreement requirements. Follow the signed DUA and institutional controls for the entire lifecycle, including subsets, derived features, backups and temporary files. Do not reidentify, redistribute, publish patient records or upload them to an LLM. No credentials or restricted downloads are handled here.
+- [WHO GHO API](https://www.who.int/data/gho/info/gho-odata-api) supplies population data. Preserve attribution to World Health Organization, indicator names, source URLs, timestamps and applicable source-specific terms. Review [WHO licensing guidance](https://www.who.int/about/policies/publishing/copyright) before reuse or redistribution. The tools make no blanket license grant.
+
+The isolated data/.gitignore is an accidental-staging precaution. It provides no encryption or access control. Use approved encrypted, access-restricted, non-synced storage. Never serve the repository root or copy restricted files into public assets. If the workspace does not meet your institutional requirements, do not place restricted data here.

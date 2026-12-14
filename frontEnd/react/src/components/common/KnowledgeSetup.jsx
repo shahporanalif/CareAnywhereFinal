@@ -1,3 +1,6 @@
+import guides from '../../utils/whoGuides.json'
+import { researchCopy } from '../../utils/researchCopy.js'
+import { checkResponse } from '../../utils/ai/transfer.js'
 import { fixtureBook } from '../../utils/offline/readiness.js'
 import { chunkDefaults } from '../../utils/ai/knowledgeText.js'
 import { useEffect, useRef, useState } from 'react'
@@ -9,7 +12,8 @@ import { useOffline } from '../../contexts/offlineContext'
 import { removeKnowledge } from '../../utils/database/knowledgeData.js'
 
 export default function KnowledgeSetup({ compact = false }) {
-    const { t } = useWorkspace()
+    const { t, language } = useWorkspace()
+    const copy = researchCopy[language]
     const { cached, embeddingReady, book, knowledge, busy } = useModels()
     const { online } = useOffline()
     const [rebuild, setRebuild] = useState(false)
@@ -24,7 +28,7 @@ export default function KnowledgeSetup({ compact = false }) {
 
     const canIndex = embeddingReady && !busy && !running
 
-    async function index(file) {
+    async function index(file, guide) {
         if (!canIndex || operation.current) return
         const controller = new AbortController()
         operation.current = controller
@@ -32,6 +36,13 @@ export default function KnowledgeSetup({ compact = false }) {
         setError(null)
         setJob(null)
         try {
+            if (guide) {
+                const response = await fetch('/local-vision/' + guide.isbn, { signal: controller.signal, redirect: 'error' })
+                if (!response.ok) throw Error('knowledgeMissing')
+                const source = await response.blob()
+                await checkResponse(new Response(source), guide)
+                file = new File([source], 'WHO · ' + guide.title + '.pdf', { type: 'application/pdf' })
+            }
             let blob = file
             if (!blob) {
                 const url = new URL(import.meta.env.BASE_URL + 'knowledge/Medical_book.pdf', location.origin)
@@ -77,7 +88,16 @@ export default function KnowledgeSetup({ compact = false }) {
             <progress value={job?.total > 0 ? job.count : undefined} max={job?.total || 1} aria-label={job ? t[job.phase] : t.setupPreparingBook} />
         </div>}
         {error && <p className="warning" role="alert">{t[error]}</p>}
-        <input type="file" accept="application/pdf,.pdf" hidden ref={input} onChange={(event) => {
+        {!compact && <div>
+            <p>{copy.guides}</p>
+            {guides.map(guide => <div key={guide.isbn}>
+                <button className="secondary" disabled={!canIndex} onClick={() => {
+                    if (window.confirm(copy.consent)) void index(null, guide)
+                }}>{guide.title} · {guide.searchable}/{guide.pageCount}</button>
+                <a className="page-link" href={'https://www.who.int/publications/i/item/' + guide.isbn} target="_blank" rel="noreferrer">WHO · CC BY-NC-SA 3.0 IGO</a>
+            </div>)}
+        </div>}
+        <input type="file"  accept="application/pdf,.pdf" hidden ref={input} onChange={(event) => {
             const file = event.target.files[0]
             event.target.value = ''
             if (file) void index(file)

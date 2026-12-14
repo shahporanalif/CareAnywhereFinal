@@ -1,0 +1,37 @@
+[
+    {
+        "topic": "Eczema",
+        "book": 0,
+        "page": 100,
+        "text": "Eczema/dermatitis Skin condition that causes patches of itchiness and irritated skin (red, swelling, cracks, etc.)",
+        "hash": "fb087ab48a7a437a17ae2ef5ba7f9c6d0d7168d066ef1780f85a24681763d9da"
+    },
+    {
+        "topic": "Scabies",
+        "book": 0,
+        "page": 76,
+        "text": "Scabies is a skin disease caused by a mite of about 0.4 mm in size (about the tip of a pen).",
+        "hash": "fb087ab48a7a437a17ae2ef5ba7f9c6d0d7168d066ef1780f85a24681763d9da"
+    },
+    {
+        "topic": "Leprosy",
+        "book": 0,
+        "page": 38,
+        "text": "Leprosy, also known as Hansen’s disease, is a chronic skin infection caused by the bacteria called Mycobacterium (M.) leprae.",
+        "hash": "fb087ab48a7a437a17ae2ef5ba7f9c6d0d7168d066ef1780f85a24681763d9da"
+    },
+    {
+        "topic": "Acne",
+        "book": 0,
+        "page": 99,
+        "text": "Inflammation due to blockage of hair follicles and sebaceous glands (comedones)",
+        "hash": "fb087ab48a7a437a17ae2ef5ba7f9c6d0d7168d066ef1780f85a24681763d9da"
+    },
+    {
+        "topic": "Diabetic retinopathy",
+        "book": 1,
+        "page": 33,
+        "text": "Diabetic retinopathy is the most common microvascular complication of diabetes and is a leading cause of preventable vision impairment and blindness globally (4, 56) .",
+        "hash": "235f056cc7e6d5c02ecf41fa5ecc7694aed87329f898a86a8ac22e8cc3e1ee36"
+    }
+]

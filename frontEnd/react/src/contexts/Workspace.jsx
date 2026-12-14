@@ -7,7 +7,8 @@ import { loadHistory, migrateLegacyConversations } from '../utils/database/local
 
 const Workspace = createContext(null)
 const key = 'careanywhere-preferences-v1'
-const experimentalBuild = import.meta.env.VITE_ENABLE_EXPERIMENTAL_SKIN === 'true'
+const experimentalBuild = import.meta.env.VITE_ENABLE_EXPERIMENTAL_SKIN === 'true' ||
+    (import.meta.env.MODE === 'desktop' && ['localhost','127.0.0.1','[::1]'].includes(window.location.hostname))
 
 function load() {
     try {

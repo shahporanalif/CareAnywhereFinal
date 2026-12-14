@@ -66,9 +66,9 @@ test('local lifecycle serializes runtime work and does not start cancelled jobs'
     assert.deepEqual(runs, ['initialization', 'cleanup', 'next model'])
 })
 
-test('submission requires a working local database and retrieval setup, with an urgent text exception', () => {
+test('chat accepts text before model setup and still requires a working database', () => {
     const pending = { database: true, ready: false, text: 'question', urgent: false, imageReady: false }
-    assert.equal(canSubmitOffline(pending), false)
+    assert.equal(canSubmitOffline(pending), true)
     assert.equal(canSubmitOffline({ ...pending, ready: true }), true)
     assert.equal(canSubmitOffline({ ...pending, urgent: true }), true)
     assert.equal(canSubmitOffline({ ...pending, urgent: true, database: false }), false)
@@ -76,3 +76,11 @@ test('submission requires a working local database and retrieval setup, with an 
     assert.equal(canSubmitOffline({ ...pending, ready: true, text: '', imageReady: true }), true)
 })
 
+
+test('mixed messages can reach the photo handler without a PDF but still need local storage', () => {
+    const request = { database: true, ready: false, hasPhoto: true, text: 'photo question' }
+    assert.equal(canSubmitOffline(request), true)
+    assert.equal(canSubmitOffline({ ...request, hasPhoto: false }), true)
+    assert.equal(canSubmitOffline({ ...request, database: false }), false)
+    assert.equal(canSubmitOffline({ ...request, text: '', imageReady: true }), true)
+})
