@@ -34,12 +34,13 @@ export default defineConfig({
                         this.emitFile({ type: 'asset', fileName: 'aiModels/tribne/' + file.path, source })
                     }
                 }
-                const speech=new URL('./public/aiModels/whisper/',import.meta.url)
-                if (existsSync(speech)) {
-                    for (const file of voice.files) {
-                        const source=await readFile(new URL(file.path,speech))
-                        if (createHash('sha256').update(source).digest('hex')!==file.hash) throw Error('Invalid speech asset')
-                        this.emitFile({type:'asset',fileName:'aiModels/whisper/'+file.path,source})
+                for (const model of [voice, voice.bengali]) {
+                    const speech = new URL(`./public/aiModels/${model.model}/`, import.meta.url)
+                    if (!existsSync(speech)) continue
+                    for (const file of model.files) {
+                        const source = await readFile(new URL(file.path, speech))
+                        if (createHash('sha256').update(source).digest('hex') !== file.hash) throw Error('Invalid speech asset')
+                        this.emitFile({type:'asset',fileName:`aiModels/${model.model}/${file.path}`,source})
                     }
                 }
                 for (const fileName of ['offline.html', 'pwa-192.png', 'pwa-512.png']) {

@@ -43,5 +43,14 @@
         "bytes": 1103723,
         "pageCount": 184,
         "searchable": 180
+    },
+    {
+        "file": "6ded7ffd-9d69-493a-b48a-0b3e6250c173",
+        "isbn": "9789241549790",
+        "title": "mhGAP Intervention Guide for mental, neurological and substance use disorders in non-specialized health settings, Version 2.0",
+        "hash": "3cbe88544386ab6ae55cd6d48d6c06484a5425f1e875e4359f87f4e44a5e1fd6",
+        "bytes": 3633801,
+        "pageCount": 174,
+        "searchable": 173
     }
 ]

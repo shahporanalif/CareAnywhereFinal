@@ -1,4 +1,4 @@
-import { env, pipeline } from '@huggingface/transformers'
+import { env, pipeline, Tensor } from '@huggingface/transformers'
 import wasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url'
 import mjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url'
 import manifest from '../whisper.json'
@@ -14,10 +14,10 @@ env.backends.onnx.wasm.wasmPaths = {
     wasm:new URL(wasm,self.location.origin).href,
     mjs:new URL(mjs,self.location.origin).href,
 }
-const base = self.location.origin+'/aiModels/whisper/'
-const name = 'care-voice-'+manifest.revision
-async function verified(cache,file) {
-    const url = base+file.path
+const profiles = [manifest, manifest.bengali]
+const baseUrl = profile => `${self.location.origin}/aiModels/${profile.model}/`
+const profileCache = profile => caches.open('care-voice-' + profile.revision)
+async function verified(cache, url, file) {
     const saved = await cache.match(url)
     const response = saved ?? await fetch(url,{redirect:'error',cache:'no-store'})
     if (!response.ok) throw Error('voiceAsset')
@@ -32,17 +32,55 @@ async function verified(cache,file) {
 
 env.fetch = async input => {
     const url = new URL(input instanceof Request ? input.url : input,self.location.origin)
-    if (!manifest.files.some(f=>base+f.path===url.href)) return new Response(null,{status:404})
-    return await (await caches.open(name)).match(url.href) ?? new Response(null,{status:404})
+    const profile = profiles.find(model => model.files.some(file => baseUrl(model) + file.path === url.href))
+    if (!profile) return new Response(null, { status: 404 })
+    return await (await profileCache(profile)).match(url.href) ?? new Response(null, { status: 404 })
+}
+
+async function detectSpeechLanguage(transcriber, audio) {
+    // Use Whisper's first decoder step to compare the two supported language tokens.
+    const { input_features } = await transcriber.processor(audio)
+    const config = transcriber.model.generation_config
+    const start = new Tensor('int64', [BigInt(config.decoder_start_token_id)], [1, 1])
+    const { logits } = await transcriber.model.forward({ input_features, decoder_input_ids: start })
+    const bengali = logits.data[config.lang_to_id['<|bn|>']]
+    const english = logits.data[config.lang_to_id['<|en|>']]
+    if (!Number.isFinite(bengali) || !Number.isFinite(english)) throw Error('voiceLanguage')
+    return bengali > english ? 'bn' : 'en'
+}
+
+async function prepare(profile) {
+    const cache = await profileCache(profile)
+    for (const file of profile.files) await verified(cache, baseUrl(profile) + file.path, file)
+}
+
+async function load(profile) {
+    await prepare(profile)
+    return pipeline('automatic-speech-recognition', profile.model, { device: 'wasm', dtype: 'q8' })
 }
 
 self.onmessage = async ({data}) => {
+    const profile = data.language === 'bn' ? manifest.bengali : manifest
+    let model
     try {
-        const cache = await caches.open(name)
-        for (const file of manifest.files) await verified(cache,file)
-        if (!data.audio) return self.postMessage({ready:true})
-        const model = await pipeline('automatic-speech-recognition','whisper',{device:'wasm',dtype:'q8'})
-        const {text} = await model(data.audio,{language:data.language==='bn'?'bengali':'english',task:'transcribe',max_new_tokens:96})
-        self.postMessage({text:text.trim()})
-    } catch { self.postMessage({failed:true}) }
+        if (!data.audio) {
+            await prepare(profile)
+            return self.postMessage({ready:true})
+        }
+        model = await load(profile)
+        const language = ['bn', 'en'].includes(data.language)
+            ? data.language
+            : await detectSpeechLanguage(model, data.audio)
+        if (language === 'bn' && profile !== manifest.bengali) {
+            await model.dispose()
+            model = undefined
+            model = await load(manifest.bengali)
+        }
+        const {text} = await model(data.audio,{language,task:'transcribe',max_new_tokens:96})
+        self.postMessage({text:text.trim(),language})
+    } catch {
+        self.postMessage({failed:true})
+    } finally {
+        await model?.dispose()
+    }
 }

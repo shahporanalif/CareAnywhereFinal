@@ -61,6 +61,10 @@ export function validateLine(value, sources) {
 export { responseLanguage as languageFor } from './multilingual.js'
 
 export function urgentQuestion(question) {
+    question = question.normalize('NFC').replace(/[‘’]/gu, "'")
+    // The split form covers the observed Bengali speech-recognition output.
+    if (/(?:নিঃশ্বা(?:স|\s+শ)?|নিশ্বাস|শ্বাস|দম)\s*(?:নিতে\s*(?:পারছি|পারতেছি|পারি)\s*না|(?:আটকে|আটকা|াটকা)\s*(?:এ?গেছে|পড়েছে|পড়েছে)|বন্ধ\s*হয়ে\s*গেছে)|নিঃশ্বা\s+শাটকা\s+এ?গেছে/iu.test(question)) return true
+    if (/\b(?:unable to breathe|(?:i am|i'm) choking|gasping for air|(?:dom|shash|nishshash|nishash)\s*(?:nite\s*(?:par(?:chi|chhi|tesi|techi|i)\s*na)|atke\s*(?:geche|gese|gache)|atka\s*(?:geche|gese|gache)))\b/iu.test(question)) return true
     if (/\b(?:shash|shas|sas|nishshash)\s*(?:nite\s*)?(?:koshto|kosto|parchi na|parchhi na)|(?:thot|jib|gola)\s*(?:fule|phule|fulche)/iu.test(question)) return true
     return /(?:struggl\w* to breathe|can(?:not|'t) breathe|difficulty breathing|trouble breathing|(?:lip|tongue|throat)s? (?:are |is )?(?:swelling|swollen)|(?:swollen|swelling of (?:the |my )?)(?:lips?|tongue|throat)|শ্বাস\s*(?:কষ্ট|নিতে\s*(?:কষ্ট|পারছি না))|(?:ঠোঁট|জিহ্বা|গলা)(?:\s*ফুলে|\s*ফোলা))/iu.test(question)
 }

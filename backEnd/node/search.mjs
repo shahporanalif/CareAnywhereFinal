@@ -1,3 +1,5 @@
+import { intakeEvidence } from '../../frontEnd/react/src/utils/ai/symptomIntake.js'
+import { feverEvidenceScore, isFeverIntake } from '../../frontEnd/react/src/utils/ai/feverEvidence.js'
 import { normalizeQuery } from '../../frontEnd/react/src/utils/ai/multilingual.js'
 import { cosine } from '../../frontEnd/react/src/utils/ai/retrieval.js'
 import { readReply } from '../../frontEnd/react/src/utils/ai/brief.js'
@@ -32,10 +34,13 @@ export async function search(engine, records, question, language, signal, choose
     const personalOnly = explicitBook.test(question)
     const query = normalizeQuery(question.replace(explicitBook,''))
     if (!query) return {mode:'empty',sources:[]}
-    const topic = referenceTopic(query)
+    const fever = isFeverIntake(query)
+    const intake = !fever && query.startsWith('Symptom intake: ')
+    const structured = fever || intake
+    const topic = structured ? null : referenceTopic(query)
     const terms = words(query)
-    const intent=intentRules.find(([rule])=>rule.test(query))?.[1]
-    const quick = !personalOnly && quickReference(query)
+    const intent=!structured && intentRules.find(([rule])=>rule.test(query))?.[1]
+    const quick = !structured && !personalOnly && quickReference(query)
     const vector = await engine.embed(query)
     const alias = topic && topic !== query ? await engine.embed(topic) : vector
     const ranked = []
@@ -50,7 +55,7 @@ export async function search(engine, records, question, language, signal, choose
         if (record.id.startsWith('9789240084278-') && record.page >= 144) continue
         if (topic && !mentions(record.text,topic)) continue
         const sim = Math.max(cosine(vector,record.vector), cosine(alias,record.vector))
-        if (sim < (topic ? .08 : .32)) continue
+        if (!structured && sim < (topic ? .08 : .32)) continue
         for (const sentence of evidenceSentences(record.text)) {
             // Some Gale entries run the previous author and heading into the definition.
             const text = historical ? sentence.replace(/^.*?\bDefinition (?=[A-Z])/, '') : sentence
@@ -65,13 +70,23 @@ export async function search(engine, records, question, language, signal, choose
             if (/^(?:The condition |Mental Health Gap Ac tion |CONDITION-SPECIFIC |Indicators for |[A-Z]{2,5}\d+\b)|\b(?:annex \d|monotherapy|mg\/kg)\b/i.test(text)) continue
             if (intent && !intent.test(text)) continue
             const overlap = [...words(text)].filter(s=>terms.has(s)).length
-            if (topic ? !mentions(text,topic) : !(overlap >= Math.min(2,Math.max(1,terms.size)) || topicScore(query,text)>0)) continue
+            const feverScore = fever ? feverEvidenceScore(query,text) : intake ? intakeEvidence(query,text) : 0
+            if (feverScore < 0) continue
+            if (!structured && (topic ? !mentions(text,topic) : !(overlap >= Math.min(2,Math.max(1,terms.size)) || topicScore(query,text)>0))) continue
             const source={id:'S1',text,title:record.title,page:record.page,documentHash:record.documentHash,chunkId:record.id}
             if (!eligibleEvidence([source]).length) continue
             const lead = topic && mentions(text.split(/\s+/).slice(0,3).join(' '),topic)
             const priority = historical ? -.18 : guidelineHashes.has(record.documentHash) ? .08 : 0
-            ranked.push({source,score:sim + Math.min(.16,overlap*.04) + (lead ? .18 : 0) + priority})
+            ranked.push({source,score:feverScore + sim + Math.min(.16,overlap*.04) + (lead ? .18 : 0) + priority})
         }
+    }
+    if (structured) {
+        signal.throwIfAborted()
+        const ordered = ranked.sort((a,b)=>b.score-a.score)
+        const historical = ordered.find(({source})=>source.documentHash===personal.hash)
+        const current = ordered.find(({source})=>source.documentHash!==personal.hash)
+        const matches = [historical,current].filter(Boolean).map(({source},i)=>({...source,id:'S'+(i+1)}))
+        return {mode:matches.length?'retrieval':'empty',sources:matches}
     }
     const sources = quick ? [quick] : []
     for (const {source} of ranked.sort((a,b)=>b.score-a.score)) {

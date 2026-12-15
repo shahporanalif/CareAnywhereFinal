@@ -9,19 +9,20 @@ import { strings } from '../locale.js'
 import { answerQuestion } from './answerQuestion.js'
 import { researchCopy } from '../researchCopy.js'
 import { classifySkin, compareRetina } from './skinClient.js'
-import { languageFor } from './retrieval.js'
+import { answerLanguage } from './multilingual.js'
+import { urgentQuestion } from './retrieval.js'
 
 function notice(blocks) {
     return { id: crypto.randomUUID(), role: 'assistant', text: '', mode: 'notice', blocks }
 }
 
 export async function answerWithImage(options, image, confirmed, enabled = false) {
-    const language = languageFor(options.question || '', options.locale ?? 'en')
+    const language = answerLanguage(options.question || '', options.locale, options.pending)
     const v = copy[language]
     const emergency = immediateCare(options.question || '', options.pending, language, true, options.history)
-    if (emergency) return emergency
+    if (emergency && !(image && urgentQuestion(options.question || ''))) return emergency
     const check = assess({ text: options.question, image, selected: options.selected }, language)
-    if (check.level >= 3) return notice([{ type: 'warning', urgent:true, text: copy[language].title + ' · ' + check.level + '/4 — ' + check.message }])
+    if (check.level >= 3) return notice([{ type: 'warning', urgent:true, emergency:check.level===4, text: copy[language].title + ' · ' + check.level + '/4 — ' + check.message }])
     const independent = options.useBackend && options.question?.trim() &&
         !/^(?:photo|image|what is this|what is it|what disease is this|(?:eta|eita|aita) (?:ki|ki rog|ki hoise)|ki (?:eta|eita|aita|rog|hoise)|(?:এটা|এইটা) (?:কি|কী|কী রোগ|কি রোগ)|(?:কি|কী) (?:এটা|এইটা|রোগ))[?.!। ]*$/iu.test(options.question.trim().replace(/\s+/g,' '))
     async function withText(blocks) {
@@ -32,7 +33,8 @@ export async function answerWithImage(options, image, confirmed, enabled = false
     if (!image && options.expectsPhoto) return withText([{ type:'warning',text:v.removed }])
     if (!image) return answerQuestion({ ...options, allowQuickReference:true })
     if (options.photoKind === '') return withText([{ type: 'warning', text: v.needsSetup }])
-    if (['other', 'unknown'].includes(options.photoKind)) return withText([{ type: 'warning', text: v.rejected }])
+    if (options.photoKind === 'other') return withText([{ type: 'warning', text: v.notSkinOrEye }])
+    if (options.photoKind === 'unknown') return withText([{ type: 'warning', text: v.rejected }])
     if (options.photoKind==='fundus') {
         const research=researchCopy[language]
         if (!confirmed || !enabled) return withText([{type:'warning',text:v.retinaConsent}])

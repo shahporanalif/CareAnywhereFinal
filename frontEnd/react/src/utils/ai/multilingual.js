@@ -1,8 +1,18 @@
 // Keep raw patient text separately. Normalize only a retrieval copy.
+const englishRequest = /\b(?:in english|english (?:please|e bolun|e bolo|answer))\b|ইংরেজিতে/iu
+const bengaliRequest = /\b(?:in bangla|in bengali|banglay|bangla (?:please|please reply|te bolo))\b|বাংলায়|বাংলায়|বাংলাতে/iu
+
+export function answerLanguage(text, locale = 'en', pending) {
+    if (englishRequest.test(text)) return 'en'
+    if (bengaliRequest.test(text)) return 'bn'
+    if (!/^(?:new question|নতুন প্রশ্ন)\s*[:।]/iu.test(text) && pending?.language === 'bn') return 'bn'
+    return locale === 'bn' ? 'bn' : responseLanguage(text, locale)
+}
+
 export function responseLanguage(text, fallback = 'en') {
     if (/^(?:hotat|hothat|dhire dhire|aste aste|kal theke|aj theke)[.!? ]*$/i.test(text.trim())) return 'bn'
-    if (/\b(?:in english|english (?:please|e bolun|e bolo|answer))\b|ইংরেজিতে/iu.test(text)) return 'en'
-    if (/\p{Script=Bengali}|\b(?:bangla|bengali|banglay|banglish|ami|amar|amr|amake|ki|chani|ekzima|eczima|soriasis|glukoma|kushtho|mata|korse|matha|chokh|gola|shash|hatu|pith|daat|fuskuri|kane|betha|byatha|batha|korche|kortese|korchhe|hoche|hochhe|hoise|hoyese|kashi|jor|chokher|lal|chulkay|chulkai|chulkani|chokhe|pete|shorir|achey|kosto|koshto)\b/iu.test(text)) return 'bn'
+    if (englishRequest.test(text)) return 'en'
+    if (/\p{Script=Bengali}|\b(?:bangla|bengali|banglay|banglish|ami|amar|amr|amake|ki|chani|ekzima|eczima|soriasis|glukoma|kushtho|mata|korse|matha|buk|buke|buker|chokh|gola|shash|hatu|pith|daat|fuskuri|kane|betha|byatha|batha|korche|kortese|korchhe|hoche|hochhe|hoise|hoyese|kashi|jor|chokher|lal|chulkay|chulkai|chulkani|chokhe|pete|shorir|achey|kosto|koshto)\b/iu.test(text)) return 'bn'
     return /[a-z]{2}/i.test(text) ? 'en' : fallback
 }
 

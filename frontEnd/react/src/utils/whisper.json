@@ -1,21 +1,21 @@
 {
-    "revision": "ff4177021cc41f7db950912b73ea4fdf7d01d8e7",
+    "revision": "27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c",
     "files": [
         {
             "path": "config.json",
-            "hash": "46aeea0a406afbeb563fc8e59ca10609203df4299af6a83f73752fef369efd2d"
+            "hash": "f4d0608f7d918166da7edb3e188de5ef1bfe70d9802e785d271fd88111e9cf4b"
         },
         {
             "path": "generation_config.json",
-            "hash": "f5c67e5a4f7102f8cb4d058bc95da276bbc19eeec997267c3bb0f25ef68facd1"
+            "hash": "61070cf8de25b1e9256e8e102ded49d8d24a8369ed36ef84fdf21549e68125a0"
         },
         {
             "path": "onnx/decoder_model_merged_quantized.onnx",
-            "hash": "25e807a962b6349356d0ea5d0dfe530b7e5bf0e2a484aeca0359d03143faddd3"
+            "hash": "fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b"
         },
         {
             "path": "onnx/encoder_model_quantized.onnx",
-            "hash": "2af4a414ca47aa30f61246017e5fe82b0a8d229281d1255ba666a2a7f6b84d19"
+            "hash": "5862993336bf33acd23736071aae2b32261d3b1b2f37780194460d4ef974dd46"
         },
         {
             "path": "preprocessor_config.json",
@@ -27,7 +27,42 @@
         },
         {
             "path": "tokenizer_config.json",
-            "hash": "2a4c4281cf9f51ac6ccc406fdc711a087afe6530f671fa7b80953edc498275ce"
+            "hash": "2e036e4dbacfdeb7242c7d4ec4149f4a16e86026048f94d1637e3a8ee9c6a573"
         }
-    ]
+    ],
+    "model": "whisper-base",
+    "bengali": {
+        "model": "whisper-bangla",
+        "revision": "b8430ee6d3da6fc074d77c5396969bc412a17f10",
+        "files": [
+            {
+                "path": "config.json",
+                "hash": "3604a9347bcd934b26ce83f6c3084551e5f3cbc75a8434fbe0ffc5c893c4c409"
+            },
+            {
+                "path": "generation_config.json",
+                "hash": "193a39169ddcb61e82a852c0a2bb4ffc0dd14cbe8a2d20418629b71a03eabcbc"
+            },
+            {
+                "path": "onnx/decoder_model_merged_quantized.onnx",
+                "hash": "6c81ae6a1e51a16396c89a86b69b1ea328f9e07d931ba30c90ed6656ae5b24e0"
+            },
+            {
+                "path": "onnx/encoder_model_quantized.onnx",
+                "hash": "26ae2f5d72ba370b966b3fff6182eae11ed85920b4b3161fb4b22270cde72e74"
+            },
+            {
+                "path": "preprocessor_config.json",
+                "hash": "86c752c0f26ae2cc92699a1805eb66366b01c9260b7d31c7bd142d6b9e56017a"
+            },
+            {
+                "path": "tokenizer.json",
+                "hash": "8dce188942e8c5325f592dd4a5a083b589a7e8c69708082db327040ca2f2c65a"
+            },
+            {
+                "path": "tokenizer_config.json",
+                "hash": "76b98e4a6e682e4e8e4cce73d394fe15fe8467180b0ee1f6d26d239d25001c80"
+            }
+        ]
+    }
 }

@@ -217,3 +217,52 @@ The worker now reports when the top two logits are closer than the configured ma
 
 ## Structured medical answers
 Local answers group care and outcomes under headings. The PDF footer groups citations by edition and page, retaining individual IDs and expandable evidence. Seasonal allergy symptom summaries use Gale PDF pages 126 and 130. Care and duration are attributed separately to https://www.nhs.uk/conditions/hay-fever/. Both English and Bengali example queries reached the live index. Unverified care is disclosed instead of generating a prescription. 73 frontend and 8 backend tests passed.
+
+## Microphone language selection
+
+Microphone input defaults to detecting Bangla or English locally with Whisper language scores. Both languages can be selected manually. Transcription stays in the editable draft.
+
+Bangla is now the default for microphone dictation. A Bengali-mode transcript without Bengali script is rejected before it enters the draft. English and automatic language modes remain available.
+
+## Whisper Base for local dictation
+
+Local dictation uses the pinned multilingual ONNX Community Whisper Base Q8 release, revision 27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c. The seven verified assets total about 80 MB. A rejected Bangla transcript keeps the prepared microphone state.
+
+## Bangla chat output
+
+Bangla interface and Bangla clarifications keep the reply in Bangla unless English is explicitly requested. Banglish questions use Bangla clinical templates, and known first-aid wording in saved replies is localized without changing stored messages. In Bangla replies, verbatim English PDF evidence is available in an expandable source quote.
+
+Bangla microphone mode loads the pinned Bengali fine-tuned Whisper Small Q8 model (about 292 MB). English uses Whisper Base. Both models transcribe locally. Auto mode detects with Base and then runs the corresponding recognizer.
+
+## Expanded eczema education
+
+The bilingual eczema answer starts with overlapping conditions and their clues, then typical signs, a short explanation, care and medicine classes, and ends with NHS links and any verified PDF references. Urgent responses still take priority.
+
+## Bangladesh emergency call link
+
+Emergency alerts show a Bangladesh-specific tel:999 link for urgent ambulance dispatch, per Bangladesh Police: https://telecom-police.portal.gov.bd/pages/static-pages/695e3b0cc4774958d7b72321 . The user initiates the call. Same-day urgent assessment alone does not activate the link.
+
+Emergency matching now covers reported severe breathing and abdominal pain in Bangla, Banglish and English, including the observed split Bengali transcript. The alert offers the 999 dial link first and a local map prefiltered to hospitals. Location remains opt-in and the directory cannot confirm emergency capability.
+
+Emergency cards use distinct red foreground, border and background tokens in both themes. The call and map links remain available in the alert.
+
+Local photo intake now offers live camera preview with explicit capture, automatic skin/eye/other routing and a retry for local model preparation. Ordinary release builds keep the experimental gate. External eye images use warning-sign questions.
+
+- Added Bengali and English fever intake questions for duration, measured temperature and accompanying symptoms before local retrieval. Existing emergency checks run before intake.
+
+- Fever intake answers now rank PDF excerpts by matching reported symptoms alongside fever, then display localized care guidance above expandable sources.
+
+- Added a bilingual symptom intake catalog and dual-source PDF ranking. Historical Gale excerpts are background; verified care evidence is selected separately.
+
+
+- Added on-device playback for PDF-backed chat replies using installed browser voices.
+
+- Prioritized symptom intake for supported complaints, preserved emergency handling and added an opt-in English PDF excerpt playback fallback when Bengali offline speech is unavailable.
+
+- Fixed fever-only PDF retrieval to prioritize general fever evidence and exclude unrelated bite, wound, and symptom-only contexts. Added a clinician follow-up after references.
+
+- Registered the tenth local PDF (WHO mhGAP Intervention Guide v2.0), added Bangla musculoskeletal intake terms, and normalized structured Bangla intake details for PDF matching.
+
+- Added conditional causes and NHS self-care for itching, plus retrieval filters for unreported stings and unrelated airway excerpts.
+
+- Added manual external-eye confirmation for uncertain photo routing in experimental builds. It uses symptom checks without retinal inference.

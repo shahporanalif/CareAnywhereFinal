@@ -1,4 +1,6 @@
+import ReadReply from '../components/common/ReadReply'
 import VoiceInput from '../components/common/VoiceInput'
+import { answerLanguage } from '../utils/ai/multilingual.js'
 import Review from '../components/common/Review'
 import { libraryCopy } from '../utils/libraryCopy.js'
 import { canSubmitOffline, fixtureBook } from '../utils/offline/readiness.js'
@@ -150,6 +152,13 @@ export default function Assistant({ chatId, workspaceKey }) {
         }
     }
 
+    const originalMessages = new Map(chat?.messages.filter(message=>message.role==='user').map(message=>[message.id,message]))
+    const replyLanguage = message => {
+        if (message.language || message.pending?.language) return message.language || message.pending.language
+        const original = originalMessages.get(message.replyTo)
+        return answerLanguage(original?.text ?? '', language, original?.clarification)
+    }
+
     return (
         <div className="assistant">
             {chat ? (
@@ -168,16 +177,20 @@ export default function Assistant({ chatId, workspaceKey }) {
                             {import.meta.env.VITE_CAREANYWHERE_QA !== 'true' &&
                                 message.blocks?.some((block) => fixtureBook({ title: block.source?.title })) &&
                                 <p className="warning">{t.phaseQaFixture}</p>}
-                            {message.blocks?.filter(b=>b.type!=='source').map((block, index) => <Response key={index} block={block} onSelect={setDraft} />)}
+                            {message.blocks?.filter(b=>b.type!=='source').map((block, index) => <Response key={index} block={block} language={replyLanguage(message)} onSelect={setDraft} />)}
                             {message.blocks?.some(b=>b.type==='source') && <footer className="pdf-footer">
                                 <strong><FiBookOpen aria-hidden="true" /> {language==='bn'?'তথ্যসূত্র':'References'} · PDF</strong>
                                 <PdfReferences blocks={message.blocks} />
+                                <ReadReply message={message} language={replyLanguage(message)} />
                             </footer>}
+                            {message.clinicianFollowup && <p className="plain-text">{replyLanguage(message)==='bn'
+                                ? 'কারণ নিশ্চিত করতে এবং উপযুক্ত চিকিৎসার জন্য চিকিৎসক বা কাছের ক্লিনিকের সঙ্গে যোগাযোগ করুন।'
+                                : 'Contact a clinician or a nearby clinic to confirm the cause and discuss appropriate care.'}</p>}
                         </article>)}
                         {processing && <p className="processing" role="status"><span />{t[processing]}</p>}
                         {stream && <article className="message assistant">
                             <h2>{t.assistant}</h2><p className="specialty">{t.ragAI}</p>
-                            {stream.blocks.map((block, index) => <Response key={index} block={block} />)}
+                            {stream.blocks.map((block, index) => <Response key={index} block={block} language={language} />)}
                         </article>}
                         {outcome && <div className="result" role="status">
                             <Response block={{ type: 'warning', text: t[outcome.reason] }} />

@@ -10,14 +10,14 @@ const labels={
 }
 const types=['','hospital','clinic','pharmacy']
 
-export default function AccessPanel() {
+export default function AccessPanel({ initialKind = '' }) {
     const {language,chats}=useWorkspace()
     const t=labels[language]
     const [mortality,setMortality]=useState(null)
     const [focus,setFocus]=useState(null)
     const [point,setPoint]=useState(null)
     const [query,setQuery]=useState('')
-    const [kind,setKind]=useState('')
+    const [kind,setKind]=useState(initialKind)
     const [failure,setFailure]=useState(false)
     const [series,setSeries]=useState(null)
     const [locating,setLocating]=useState(false)

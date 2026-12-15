@@ -48,7 +48,9 @@ export async function encoder() {
 
 export async function buildIndex(engine) {
     await mkdir(cache,{recursive:true})
-    const records = await collection(engine,who,'who_guidelines')
+    const intervention = who.find(guide=>guide.isbn==='9789241549790')
+    const records = await collection(engine,who.filter(guide=>guide!==intervention),'who_guidelines')
+    if (intervention) records.push(...await collection(engine,[intervention],'who_guidelines'))
     for (const [group,folder] of [[openGuides,'open_guides'],[[personal],'private_guides']]) {
         try {
             for (const guide of group) await access(root+'data/sources/'+folder+'/'+guide.file)

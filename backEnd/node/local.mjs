@@ -50,7 +50,8 @@ export async function handle(req,res) {
         const db=await current
         if(!db) return reply(503)
         const result=await search(db.engine,db.records,question,language,signal)
-        const topic=referenceTopic(question)
+        const intakeTopic=question.match(/^Symptom intake: ([^.]+)\./u)?.[1]
+        const topic=referenceTopic(intakeTopic ?? question)
         if (topic && !/^\s*Medical_book\.pdf\s*[:：]/iu.test(question))
             result.care=careMatches(db.records,topic)
         reply(200,result)

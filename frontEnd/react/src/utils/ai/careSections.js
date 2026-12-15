@@ -84,3 +84,26 @@ export function careSections(topic, matches, language, offset) {
     }
     return {blocks,sources}
 }
+
+
+const eczemaOverview = {
+    bn: [
+        ['কোন সমস্যাগুলোর সঙ্গে মিল থাকতে পারে', 'চুলকানো, শুষ্ক বা খসখসে দাগ অ্যাটোপিক একজিমায় দেখা যেতে পারে। নতুন সাবান, ডিটারজেন্ট বা প্রসাধনী লাগানোর পর বিশেষ করে হাত বা মুখে দাগ হলে সংস্পর্শজনিত ডার্মাটাইটিসও বিবেচনায় আসে। চুলকানো ও খসখসে দাগ গোল হয়ে ছড়ালে দাদও দেখতে কাছাকাছি লাগতে পারে। শুধু এই লক্ষণগুলো দিয়ে কারণ নিশ্চিত করা যায় না।'],
+        ['একজিমার সাধারণ লক্ষণ', 'চুলকানি, ত্বক শুকিয়ে ফেটে যাওয়া বা খসখসে হওয়া এবং দাগের রং আশপাশের ত্বক থেকে আলাদা হওয়া। কনুই, হাঁটু ও হাতে হতে পারে। উপসর্গ মাঝে মাঝে বেড়ে আবার কমতে পারে।'],
+        ['একজিমা কী', 'এটি ত্বকের প্রদাহজনিত একটি অবস্থা। অ্যাটোপিক একজিমা ছোঁয়াচে নয়। যত্ন ও চিকিৎসায় উপসর্গ নিয়ন্ত্রণে রাখা যায়।'],
+        ['চিকিৎসা ও যত্ন', 'একজিমা ধরা পড়লে নিয়মিত ময়েশ্চারাইজার ব্যবহার ও জ্বালা বাড়ায় এমন সাবান বা ডিটারজেন্ট এড়ানো মূল যত্নের অংশ। দাগ ব্যথাযুক্ত, গরম বা ফোলা হলে, পুঁজ বের হলে, দ্রুত ছড়ালে বা জ্বর হলে দ্রুত চিকিৎসা নিন।'],
+        ['ওষুধের শ্রেণি', 'একজিমার জন্য ত্বকে লাগানোর ইমোলিয়েন্ট (ময়েশ্চারাইজার) এবং টপিক্যাল কর্টিকোস্টেরয়েড (স্টেরয়েড ক্রিম বা মলম) ব্যবহৃত হয়। স্টেরয়েডের ধরন ও শক্তি আক্রান্ত জায়গা এবং তীব্রতার ওপর নির্ভর করে। কারণ অনিশ্চিত থাকলে কোন ওষুধ উপযুক্ত, তা চিকিৎসক বা ফার্মাসিস্টের কাছে জেনে নিন।'],
+    ],
+    en: [
+        ['Conditions with similar symptoms', 'Atopic eczema can cause itchy, dry or scaly patches. Contact dermatitis is another possibility when symptoms follow contact with products such as soap or detergent, often on the hands or face. A spreading, ring-shaped, itchy scaly patch can also resemble ringworm. These clues alone cannot confirm the cause.'],
+        ['Common signs of eczema', 'Itching, dry or cracked skin, scaling, and patches that differ in colour from the skin around them. The elbows, knees and hands can be affected. Symptoms can flare and settle again.'],
+        ['What eczema is', 'Eczema is an inflammatory skin condition. Atopic eczema is not contagious. Care and treatment can help control symptoms.'],
+        ['Treatment and care', 'For established eczema, regular moisturising and avoiding irritating soaps or detergents are part of care. Get prompt medical help if the area is painful, hot or swollen, has pus, spreads rapidly, or you develop a fever.'],
+        ['Medicine classes', 'Emollients (moisturisers) and topical corticosteroids (steroid creams or ointments) are used for eczema. The choice and strength depend on the affected site and severity. Ask a clinician or pharmacist which treatment is appropriate if the cause is uncertain.'],
+    ],
+}
+
+export function eczemaGuide(language) {
+    return (eczemaOverview[language] ?? eczemaOverview.en)
+        .map(([section,text]) => ({type:'text',section,text}))
+}

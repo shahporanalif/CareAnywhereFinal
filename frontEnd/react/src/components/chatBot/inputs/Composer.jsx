@@ -16,6 +16,10 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
     const { t, experimentalBuild, setExperimentalSkin, language } = useWorkspace()
     const { cached, refresh } = useModels()
     const camera = useRef(null)
+    const cameraVideo = useRef(null)
+    const cameraSession = useRef({request:0, stream:null})
+    const [cameraStatus, setCameraStatus] = useState('')
+    const [cameraReady, setCameraReady] = useState(false)
     const v = copy[language]
     const details = useRef(null)
     const [info, setInfo] = useState({ selected: [] })
@@ -25,8 +29,20 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
     const generation = useRef(0)
     const [stage, setStage] = useState('')
     const controller = useRef(null)
-    useEffect(() => () => controller.current?.abort(), [])
-    const idle = !pending && !saving && !preparing
+    useEffect(() => {
+        const session = cameraSession.current
+        return () => {
+            controller.current?.abort()
+            session.request++
+            session.stream?.getTracks().forEach(track => track.stop())
+        }
+    }, [])
+    useEffect(() => {
+        if (cameraStatus === 'active' && cameraVideo.current) {
+            cameraVideo.current.srcObject = cameraSession.current.stream
+        }
+    }, [cameraStatus])
+    const idle = !pending && !saving && !preparing && !cameraStatus
     const submitAllowed = idle && canSend()
     const textOnlyAllowed = idle && image && check.level < 3 && canSend(true)
 
@@ -55,7 +71,7 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
                 signal.throwIfAborted()
             }
             if (details.current && ['external','fundus','skin'].includes(kind)) details.current.open=true
-            setStage(kind === 'skin' ? 'skinReady' : ['external', 'fundus'].includes(kind) ? 'eyeFound' : 'rejected')
+            setStage(kind === 'skin' ? 'skinReady' : kind === 'external' ? 'eyeFound' : kind === 'fundus' ? 'fundusFound' : kind === 'other' ? 'notSkinOrEye' : 'rejected')
             setImage({ ...preview, kind, confirmed: kind === 'skin' || kind === 'external' })
         } catch (error) {
             if (!signal.aborted) {
@@ -70,8 +86,67 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
     async function choose(event) {
         const original = event.dataTransfer?.files[0] ?? event.target.files?.[0]
         if (event.target.files) event.target.value = ''
+        if (original) await stagePhoto(original)
+    }
+
+    function closeCamera() {
+        const session = cameraSession.current
+        session.request++
+        session.stream?.getTracks().forEach(track => track.stop())
+        session.stream = null
+        setCameraReady(false)
+        setCameraStatus('')
+    }
+
+    async function openCamera() {
+        if (!navigator.mediaDevices?.getUserMedia) return camera.current?.click()
+        const session = cameraSession.current
+        const request = ++session.request
+        setCameraStatus('opening')
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio:false,
+                video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},
+            })
+            if (session.request !== request) {
+                stream.getTracks().forEach(track => track.stop())
+                return
+            }
+            session.stream = stream
+            setCameraStatus('active')
+        } catch (error) {
+            if (session.request !== request) return
+            closeCamera()
+            toast.error(error.name === 'NotAllowedError' ? v.cameraPermission : v.cameraUnavailable)
+        }
+    }
+
+    async function capturePhoto() {
+        const video = cameraVideo.current
+        if (!video?.videoWidth || !video.videoHeight || cameraStatus !== 'active') return
+        const request = cameraSession.current.request
+        setCameraReady(false)
+        try {
+            const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight))
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.round(video.videoWidth * scale)
+            canvas.height = Math.round(video.videoHeight * scale)
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92))
+            if (request !== cameraSession.current.request) return
+            if (!blob || blob.type !== 'image/jpeg') throw Error('capture')
+            await stagePhoto(new File([blob], 'camera.jpg', {type:blob.type}))
+        } catch {
+            if (request === cameraSession.current.request) {
+                setCameraReady(true)
+                toast.error(v.cameraUnavailable)
+            }
+        }
+    }
+
+    async function stagePhoto(original) {
         if (saving || pending || preparing) return
-        if (!original) return
+        if (cameraStatus) closeCamera()
         const selection = ++generation.current
         setPreparing(true)
         setImage(null)
@@ -112,12 +187,28 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
                     {labels[language === 'bn' ? 2 : 1]}
                 </label>)}
             </details>
+            {cameraStatus && <section className="camera-preview" aria-label={v.camera}>
+                {cameraStatus === 'active'
+                    ? <video ref={cameraVideo} autoPlay muted playsInline onCanPlay={() => setCameraReady(true)} />
+                    : <p role="status">{v.cameraOpening}</p>}
+                <div className="care-actions">
+                    <button className="secondary" type="button" disabled={!cameraReady} onClick={capturePhoto}>{v.takePhoto}</button>
+                    <button className="secondary" type="button" onClick={closeCamera}>{v.closeCamera}</button>
+                </div>
+            </section>}
             {preparing && !image && <p role="status">{v.checking}</p>}
             {image && <div className="photo-preview">
                 <img src={image.url} alt={t.attachment} />
                 <div>
                     {stage === 'disabled' ? <p>{t.skinBuildUnavailable}</p> :
                         <p role="status">{v[stage]}</p>}
+                    {stage === 'retry' && <button className="secondary" type="button" disabled={!idle} onClick={() => inspect(image)}>{v.retryPhoto}</button>}
+                    {stage === 'rejected' && image.kind === 'unknown' && experimentalBuild &&
+                        <button className="secondary" type="button" disabled={!idle} onClick={() => {
+                            setImage({...image,kind:'external',confirmed:true})
+                            setStage('externalSelected')
+                            if (details.current) details.current.open=true
+                        }}>{v.confirmExternal}</button>}
                     {image.kind === 'fundus' && <label><input type="checkbox" checked={Boolean(image.confirmed)}
                         onChange={e=>setImage({...image,confirmed:e.target.checked})}/> {v.retinaConsent}</label>}
                     {image.kind === 'skin' &&
@@ -143,7 +234,7 @@ export default function Composer({ draft, setDraft, image, setImage, onSend, onS
                 }} />
             <div className="composer-tools">
                 <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={choose} />
-                <button type="button" className="attach-button" disabled={saving || preparing || pending} onClick={() => camera.current.click()}><FiCamera />{v.camera}</button>
+                <button type="button" className="attach-button" disabled={!idle} onClick={openCamera}><FiCamera />{v.camera}</button>
                 <input ref={fileInput} type="file" disabled={saving} accept={imageTypes.join(',')} hidden onChange={choose} />
                 <button type="button" className="attach-button" disabled={saving || preparing || pending} onClick={() => fileInput.current?.click()}><FiImage />{t.attach}</button>
                 {pending

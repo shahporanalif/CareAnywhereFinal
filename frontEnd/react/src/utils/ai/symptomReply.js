@@ -26,7 +26,7 @@ export function symptomReply(question,pending,lang) {
     const itch=/itch|chulk|চুলক/iu.test(question)
     const t=text[lang]??text.en
     const reply=(key,link,urgent=false)=>{
-        const blocks=[{type:urgent?'warning':'text',urgent,text:t[key]}]
+        const blocks=[{type:urgent?'warning':'text',urgent,emergency:key==='sight',text:t[key]}]
         if (link) blocks.push({type:'guidance',keys:[link]})
         return {id:crypto.randomUUID(),role:'assistant',mode:'notice',text:'',blocks,
             pending:!urgent && !pending && key!=='eczema'?{language:lang,question,asked:['other']}:undefined}

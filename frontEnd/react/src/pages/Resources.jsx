@@ -35,7 +35,8 @@ export default function Resources() {
         check()
         return () => { controller.abort(); clearTimeout(timer) }
     },[])
-    const { hash } = useLocation()
+    const { hash, search } = useLocation()
+    const hospitalFilter = new URLSearchParams(search).get('facility') === 'hospital'
     const copy = libraryCopy[language]
     const selected = hash === '#retina' ? 'research' : sections.find(name => hash === '#' + name) ?? 'guides'
     return <section className="page resources library">
@@ -50,7 +51,7 @@ export default function Resources() {
                 </Link>
             })}
         </nav>
-        {selected === 'nearby' && <AccessPanel />}
+        {selected === 'nearby' && <AccessPanel key={String(hospitalFilter)} initialKind={hospitalFilter ? 'hospital' : ''} />}
         {selected === 'guides' && <>
             <div className="guide-list">
                 {guides.map((guide,i) => {

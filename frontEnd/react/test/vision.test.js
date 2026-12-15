@@ -38,7 +38,7 @@ test('emergency and urgent symptoms bypass storage, model and RAG', async () => 
 test('wrong modality cannot reach skin RAG and symptoms override it', async () => {
     for (const photoKind of ['external', 'fundus', 'other']) {
         const result = await answerWithImage({ photoKind, locale: 'en', question: 'photo' }, {}, true, true)
-        assert.match(result.blocks[0].text, photoKind === 'other' ? /could not identify/ : photoKind === 'fundus' ? /unavailable/ : /cannot assess/)
+        assert.match(result.blocks[0].text, photoKind === 'other' ? /not skin or eye/ : photoKind === 'fundus' ? /unavailable/ : /cannot assess/)
     }
     assert.equal(assess({ text: 'severe eye pain and vision changes' }).level, 4)
     assert.equal(assess({ text: 'hot swollen skin and confusion' }).level, 4)
